@@ -82,6 +82,8 @@ export async function saveSupplierPaymentAction(payload: {
   roundoff_paise: number;
   note: string;
   bill_ids: number[];
+  /** 'owner' = settled personally by the owner; depot cash must not move. */
+  paid_by: "depot" | "owner";
 }): Promise<ActionResult> {
   const user = payload.id ? await assertAdmin() : await assertUser();
   const scope = await getScope(user);
@@ -105,6 +107,7 @@ export async function saveSupplierPaymentAction(payload: {
       amount_paise: payload.amount_paise,
       roundoff_paise: payload.roundoff_paise,
       note: payload.note,
+      paid_by: payload.paid_by === "owner" ? "owner" : "depot",
       created_by: user.id,
     },
     p_bill_ids: payload.bill_ids,

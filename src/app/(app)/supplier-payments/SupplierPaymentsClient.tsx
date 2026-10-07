@@ -8,6 +8,7 @@ import {
   Empty,
   Field,
   PageHeader,
+  Pill,
   btnCls,
   btnGhostCls,
   inputCls,
@@ -29,6 +30,8 @@ type Row = {
   supplierId: number;
   supplier: string;
   mode: string;
+  /** 'owner' = the owner settled this personally; no depot money moved. */
+  paidBy: "depot" | "owner";
   amount: number;
   roundoff: number;
   advance: number;
@@ -62,12 +65,14 @@ export default function SupplierPaymentsClient({
   const [party, setParty] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [ownerOnly, setOwnerOnly] = useState(false);
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
   const [fSupplier, setFSupplier] = useState(0);
   const [fDate, setFDate] = useState(today);
   const [fMode, setFMode] = useState<number | null>(null);
+  const [fPaidBy, setFPaidBy] = useState<"depot" | "owner">("depot");
   const [fAmount, setFAmount] = useState("");
   const [fRound, setFRound] = useState("");
   const [fNote, setFNote] = useState("");
@@ -86,6 +91,7 @@ export default function SupplierPaymentsClient({
     const needle = q.trim().toLowerCase();
     return rows.filter((r) => {
       if (party && r.supplier !== party) return false;
+      if (ownerOnly && r.paidBy !== "owner") return false;
       if (!inRange(r.payDate, from, to)) return false;
       if (!needle) return true;
       return (
@@ -93,7 +99,7 @@ export default function SupplierPaymentsClient({
         r.note.toLowerCase().includes(needle)
       );
     });
-  }, [rows, q, party, from, to]);
+  }, [rows, q, party, from, to, ownerOnly]);
 
   const total = shown.reduce((s, r) => s + r.amount, 0);
   const compromise = shown.reduce((s, r) => s + r.roundoff, 0);
@@ -125,6 +131,7 @@ export default function SupplierPaymentsClient({
     setFRound(r.roundoff ? (Math.abs(r.roundoff) / 100).toString() : "");
     setFNote(r.note);
     setFMode(modes.find((m) => m.name === r.mode)?.id ?? null);
+    setFPaidBy(r.paidBy);
     setPicked([]);
     setOpen(true);
   }
@@ -136,6 +143,7 @@ export default function SupplierPaymentsClient({
         supplier_id: fSupplier,
         pay_date: fDate,
         mode_id: fMode,
+        paid_by: fPaidBy,
         amount_paise: amountPaise,
         roundoff_paise: roundPaise,
         note: fNote,
@@ -246,6 +254,26 @@ export default function SupplierPaymentsClient({
                   onChange={(e) => setFDate(e.target.value)}
                   className={inputCls}
                 />
+              </Field>
+
+              <Field
+                label="Paid from *"
+                hint={
+                  fPaidBy === "owner"
+                    ? "the supplier is settled, depot cash does not move"
+                    : "comes out of the depot till"
+                }
+              >
+                <select
+                  value={fPaidBy}
+                  onChange={(e) =>
+                    setFPaidBy(e.target.value as "depot" | "owner")
+                  }
+                  className={inputCls}
+                >
+                  <option value="depot">Depot cash</option>
+                  <option value="owner">Owner&rsquo;s own money</option>
+                </select>
               </Field>
 
               <Field label="Mode">
@@ -423,6 +451,16 @@ export default function SupplierPaymentsClient({
             ))}
           </select>
           <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+
+          <label className="flex cursor-pointer select-none items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[12px] text-ink-muted hover:bg-bg">
+            <input
+              type="checkbox"
+              checked={ownerOnly}
+              onChange={(e) => setOwnerOnly(e.target.checked)}
+              className="h-3.5 w-3.5 accent-brand"
+            />
+            Owner-paid only
+          </label>
         </div>
 
         {shown.length === 0 ? (
@@ -457,7 +495,14 @@ export default function SupplierPaymentsClient({
                     </td>
                     <td className="px-3 py-2">{r.supplier}</td>
                     <td className="px-3 py-2 text-ink-muted">
-                      {r.mode || "—"}
+                      {r.paidBy === "owner" ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Pill tone="warn">Owner</Pill>
+                          <span>{r.mode || "—"}</span>
+                        </span>
+                      ) : (
+                        r.mode || "—"
+                      )}
                     </td>
                     <td className="tabular px-3 py-2 text-right font-medium text-neg">
                       {formatPaise(r.amount)}
@@ -562,7 +607,9 @@ export default function SupplierPaymentsClient({
                 <td className="border border-black px-1.5 py-1">
                   {r.supplier}
                 </td>
-                <td className="border border-black px-1.5 py-1">{r.mode}</td>
+                <td className="border border-black px-1.5 py-1">
+                  {r.paidBy === "owner" ? `Owner — ${r.mode}` : r.mode}
+                </td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {formatPaise(r.amount)}
                 </td>

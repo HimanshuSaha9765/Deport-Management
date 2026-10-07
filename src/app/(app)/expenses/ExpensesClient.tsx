@@ -17,6 +17,7 @@ import {
   Empty,
   Field,
   PageHeader,
+  Pill,
   btnCls,
   btnGhostCls,
   inputCls,
@@ -41,6 +42,8 @@ type Row = {
   category: string;
   amount: number;
   note: string;
+  /** 'owner' = settled from the owner's own money; depot cash did not move. */
+  paidBy: "depot" | "owner";
 };
 
 type Cat = { id: number; name: string; needsNote: boolean; active: boolean };
@@ -89,6 +92,7 @@ export default function ExpensesClient({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [month, setMonth] = useState("");
+  const [ownerOnly, setOwnerOnly] = useState(false);
 
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<number | null>(null);
@@ -96,6 +100,7 @@ export default function ExpensesClient({
   const [fDate, setFDate] = useState(today);
   const [fAmount, setFAmount] = useState("");
   const [fNote, setFNote] = useState("");
+  const [fPaidBy, setFPaidBy] = useState<"depot" | "owner">("depot");
 
   // the page should open on the numbers and the register, not on charts —
   // they are a monthly review tool, not something you need on every visit
@@ -118,6 +123,7 @@ export default function ExpensesClient({
     return rows
       .filter((r) => {
         if (cat && r.category !== cat) return false;
+        if (ownerOnly && r.paidBy !== "owner") return false;
         if (month && !r.date.startsWith(month)) return false;
         if (!inRange(r.date, from, to)) return false;
         if (!needle) return true;
@@ -160,7 +166,10 @@ export default function ExpensesClient({
     const ids = new Set(shown.map((r) => r.id));
     const spentBefore = earliestShown
       ? rows
-          .filter((r) => !ids.has(r.id) && r.date < earliestShown)
+          .filter(
+            (r) =>
+              !ids.has(r.id) && r.date < earliestShown && r.paidBy === "depot",
+          )
           .reduce((s2, r) => s2 + r.amount, 0)
       : 0;
     return openingPaise - spentBefore;
@@ -170,13 +179,21 @@ export default function ExpensesClient({
     const m = new Map<number, number>();
     let bal = openingBalance;
     for (const r of ordered) {
-      bal -= r.amount;
+      // an owner-paid expense is real spending but no depot money moved,
+      // so the cash line must stay exactly where it was
+      if (r.paidBy === "depot") bal -= r.amount;
       m.set(r.id, bal);
     }
     return m;
   }, [ordered, openingBalance]);
 
-  const closingBalance = openingBalance - total;
+  // spending that actually left the till, used for the cash line only
+  const totalFromTill = shown.reduce(
+    (s2, r) => (r.paidBy === "depot" ? s2 + r.amount : s2),
+    0,
+  );
+  const ownerPaidTotal = total - totalFromTill;
+  const closingBalance = openingBalance - totalFromTill;
 
   const biggest = shown.reduce((m, r) => (r.amount > m ? r.amount : m), 0);
 
@@ -217,6 +234,7 @@ export default function ExpensesClient({
     setFDate(r.date);
     setFAmount((r.amount / 100).toString());
     setFNote(r.note);
+    setFPaidBy(r.paidBy);
     setOpen(true);
   }
 
@@ -228,6 +246,7 @@ export default function ExpensesClient({
       const res = await saveExpenseAction({
         id: editId ?? undefined,
         category_id: fCat,
+        paid_by: fPaidBy,
         expense_date: fDate,
         amount_paise: toPaise(fAmount || "0"),
         note: fNote,
@@ -296,6 +315,15 @@ export default function ExpensesClient({
           { label: "Entries", value: String(shown.length) },
           { label: "Total spent", value: formatPaise(total), tone: "text-neg" },
           { label: "Largest single", value: formatPaise(biggest) },
+          ...(ownerPaidTotal
+            ? [
+                {
+                  label: "Paid by owner",
+                  value: formatPaise(ownerPaidTotal),
+                  tone: "text-warn",
+                },
+              ]
+            : []),
           {
             label: "Balance left",
             value: formatPaise(closingBalance),
@@ -342,6 +370,26 @@ export default function ExpensesClient({
                     {c.name}
                   </option>
                 ))}
+              </select>
+            </Field>
+
+            <Field
+              label="Paid from *"
+              hint={
+                fPaidBy === "owner"
+                  ? "cash in hand does not move"
+                  : "out of the depot till"
+              }
+            >
+              <select
+                value={fPaidBy}
+                onChange={(e) =>
+                  setFPaidBy(e.target.value as "depot" | "owner")
+                }
+                className={inputCls}
+              >
+                <option value="depot">Depot cash</option>
+                <option value="owner">Owner&rsquo;s own money</option>
               </select>
             </Field>
 
@@ -595,6 +643,16 @@ export default function ExpensesClient({
         </select>
 
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+
+        <label className="flex cursor-pointer select-none items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[12px] text-ink-muted hover:bg-bg">
+          <input
+            type="checkbox"
+            checked={ownerOnly}
+            onChange={(e) => setOwnerOnly(e.target.checked)}
+            className="h-3.5 w-3.5 accent-brand"
+          />
+          Owner-paid only
+        </label>
       </div>
 
       {shown.length === 0 ? (
@@ -620,7 +678,12 @@ export default function ExpensesClient({
                   <td className="tabular whitespace-nowrap px-3 py-2">
                     {r.date}
                   </td>
-                  <td className="px-3 py-2">{r.category}</td>
+                  <td className="px-3 py-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      {r.category}
+                      {r.paidBy === "owner" && <Pill tone="warn">Owner</Pill>}
+                    </span>
+                  </td>
                   <td className="max-w-[280px] truncate px-3 py-2 text-ink-muted">
                     {r.note || "—"}
                   </td>
@@ -736,7 +799,7 @@ export default function ExpensesClient({
                 <td className="border border-black px-1.5 py-1">{i + 1}</td>
                 <td className="border border-black px-1.5 py-1">{r.date}</td>
                 <td className="border border-black px-1.5 py-1">
-                  {r.category}
+                  {r.paidBy === "owner" ? `${r.category} (owner)` : r.category}
                 </td>
                 <td className="border border-black px-1.5 py-1">{r.note}</td>
                 <td className="border border-black px-1.5 py-1 text-right">

@@ -75,6 +75,7 @@ export default async function SupplierPaymentsPage() {
         supplierId: p.supplier_id as number,
         supplier: (p.supplier_name as string) ?? "",
         mode: (p.mode_name as string) ?? "",
+        paidBy: ((p.paid_by as string) ?? "depot") as "depot" | "owner",
         amount: (p.amount_paise as number) ?? 0,
         roundoff: (p.roundoff_paise as number) ?? 0,
         advance: (p.advance_paise as number) ?? 0,

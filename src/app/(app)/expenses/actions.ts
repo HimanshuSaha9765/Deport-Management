@@ -12,6 +12,8 @@ export async function saveExpenseAction(payload: {
   expense_date: string;
   amount_paise: number;
   note: string;
+  /** 'owner' = settled from the owner's own money; depot cash must not move. */
+  paid_by: "depot" | "owner";
 }): Promise<ActionResult> {
   const user = payload.id ? await assertAdmin() : await assertUser();
   const scope = await getScope(user);
@@ -27,6 +29,7 @@ export async function saveExpenseAction(payload: {
       expense_date: payload.expense_date,
       amount_paise: payload.amount_paise,
       note: payload.note,
+      paid_by: payload.paid_by === "owner" ? "owner" : "depot",
       created_by: user.id,
     },
     p_expense_id: payload.id ?? null,

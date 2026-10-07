@@ -67,6 +67,7 @@ export default async function ExpensesPage() {
         category: (e.category_name as string) ?? "",
         amount: (e.amount_paise as number) ?? 0,
         note: (e.note as string) ?? "",
+        paidBy: ((e.paid_by as string) ?? "depot") as "depot" | "owner",
       }))}
       categories={(cats ?? []).map((c) => ({
         id: c.id as number,
