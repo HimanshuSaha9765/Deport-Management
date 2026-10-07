@@ -1,35 +1,81 @@
 "use client";
 
-import { Menu, Bell, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, Bell, ChevronDown, LogOut } from "lucide-react";
 import { makeFY } from "@/lib/fy";
-import type { Role } from "@/lib/nav";
+import { logoutAction } from "@/app/login/actions";
+import type { ShellUser } from "./AppShell";
 
 type Props = {
-  role: Role;
+  user: ShellUser;
   onMenu: () => void;
-  depots: { id: string; name: string }[];
-  depot: string;
-  onDepotChange: (d: string) => void;
+  depots: { id: number; name: string }[];
+  depotId: number;
+  onDepotChange: (id: number) => void;
   /** FY start years available, newest first. Comes from the DB — nothing hardcoded. */
   fys: number[];
   fy: number;
   onFyChange: (startYear: number) => void;
+  busy?: boolean;
+  /**
+   * Count at page load. Optional on purpose: the shell must still render if
+   * the notifications migration has not been run, or if an older copy of the
+   * layout is still passing nothing. A missing badge is a non-event; a crashed
+   * topbar takes every page down with it.
+   */
+  alerts?: { total: number; high: number };
+  /** Server action that re-counts. Passed in so this file stays presentational. */
+  countAlerts?: () => Promise<{ total: number; high: number }>;
 };
 
 export default function Topbar({
-  role,
+  user,
   onMenu,
   depots,
-  depot,
+  depotId,
   onDepotChange,
   fys,
   fy,
   onFyChange,
+  busy,
+  alerts,
+  countAlerts,
 }: Props) {
   const years = fys.map(makeFY);
+  const [open, setOpen] = useState(false);
+  const [count, setCount] = useState(alerts ?? { total: 0, high: 0 });
+  const path = usePathname();
+
+  // a bill falls overdue at midnight and a reminder comes due on the minute,
+  // so the badge re-counts on a gentle timer rather than only on navigation.
+  // One tiny RPC a minute is nothing; polling the whole list would not be.
+  useEffect(() => {
+    if (!countAlerts) return;
+
+    let alive = true;
+    const tick = () =>
+      countAlerts()
+        .then((c) => {
+          if (alive) setCount(c);
+        })
+        .catch(() => {
+          /* a failed count must never break the shell */
+        });
+
+    tick();
+    const id = setInterval(tick, 60_000);
+    // and immediately after any navigation, since something was probably just
+    // paid, entered or snoozed
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [countAlerts, path]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
+    <header className="no-print sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4">
       <button
         onClick={onMenu}
         className="rounded p-1.5 text-ink-muted hover:bg-bg lg:hidden"
@@ -38,9 +84,13 @@ export default function Topbar({
         <Menu size={20} />
       </button>
 
-      {/* Depot switcher */}
-      <Select value={depot} onChange={onDepotChange} label="Depot">
-        {depots.length === 0 && <option value="">No depot yet</option>}
+      <Select
+        value={String(depotId)}
+        onChange={(v) => onDepotChange(Number(v))}
+        label="Depot"
+        disabled={busy}
+      >
+        {depots.length === 0 && <option value="">No depot</option>}
         {depots.map((d) => (
           <option key={d.id} value={d.id}>
             {d.name}
@@ -48,11 +98,11 @@ export default function Topbar({
         ))}
       </Select>
 
-      {/* FY switcher */}
       <Select
         value={String(fy)}
         onChange={(v) => onFyChange(Number(v))}
         label="FY"
+        disabled={busy}
       >
         {years.map((y) => (
           <option key={y.startYear} value={y.startYear}>
@@ -62,23 +112,75 @@ export default function Topbar({
       </Select>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <button
+        <Link
+          href="/notifications"
           className="relative rounded p-1.5 text-ink-muted hover:bg-bg"
-          aria-label="Notifications"
-          title="Notifications — Phase 11"
+          aria-label={
+            count.total === 0
+              ? "Notifications, nothing waiting"
+              : `Notifications, ${count.total} waiting`
+          }
+          title={
+            count.total === 0
+              ? "Nothing needs you"
+              : `${count.total} wanting attention`
+          }
         >
           <Bell size={18} />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-neg" />
-        </button>
+          {count.total > 0 && (
+            <span
+              className={`absolute -right-0.5 -top-0.5 min-w-[16px] rounded-full px-1 text-[10px] font-semibold leading-4 text-white ${
+                count.high > 0 ? "bg-neg" : "bg-brand"
+              }`}
+            >
+              {count.total > 99 ? "99+" : count.total}
+            </span>
+          )}
+        </Link>
 
-        <div className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand">
-            {role === "admin" ? "AD" : "MG"}
-          </div>
-          <span className="hidden text-[13px] font-medium capitalize sm:inline">
-            {role}
-          </span>
-          <ChevronDown size={14} className="hidden text-ink-subtle sm:inline" />
+        <div className="relative">
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-bg"
+          >
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold uppercase text-brand">
+              {user.username.slice(0, 2)}
+            </div>
+            <span className="hidden text-[13px] font-medium sm:inline">
+              {user.username}
+            </span>
+            <ChevronDown
+              size={14}
+              className="hidden text-ink-subtle sm:inline"
+            />
+          </button>
+
+          {open && (
+            <>
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setOpen(false)}
+              />
+              <div className="absolute right-0 z-20 mt-1 w-52 rounded-md border border-border bg-surface py-1 shadow-lg">
+                <div className="border-b border-border px-3 py-2">
+                  <div className="truncate text-[13px] font-medium">
+                    {user.fullName || user.username}
+                  </div>
+                  <div className="text-[11px] capitalize text-ink-subtle">
+                    {user.role}
+                  </div>
+                </div>
+                <form action={logoutAction}>
+                  <button
+                    type="submit"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] text-ink-muted hover:bg-bg"
+                  >
+                    <LogOut size={15} /> Sign out
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -90,11 +192,13 @@ function Select({
   onChange,
   label,
   children,
+  disabled,
 }: {
   value: string;
   onChange: (v: string) => void;
   label: string;
   children: React.ReactNode;
+  disabled?: boolean;
 }) {
   return (
     <label className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1.5">
@@ -104,6 +208,7 @@ function Select({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
         className="max-w-[9rem] cursor-pointer truncate bg-transparent text-[13px] font-medium text-ink outline-none"
       >
         {children}

@@ -68,9 +68,6 @@ export default function Sidebar({ role, open, onClose }: Props) {
                     >
                       <Icon size={16} className="shrink-0" />
                       <span className="truncate">{item.label}</span>
-                      <span className="ml-auto rounded bg-bg px-1.5 py-0.5 text-[9px] font-medium text-ink-subtle group-hover:bg-white">
-                        P{item.phase}
-                      </span>
                     </Link>
                   </li>
                 );
@@ -81,7 +78,7 @@ export default function Sidebar({ role, open, onClose }: Props) {
       </div>
 
       <div className="shrink-0 border-t border-border px-4 py-2.5 text-[10px] text-ink-subtle">
-        Phase 0 · skeleton
+        Phase 10 · analytics
       </div>
     </nav>
   );
@@ -89,7 +86,7 @@ export default function Sidebar({ role, open, onClose }: Props) {
   return (
     <>
       {/* Desktop */}
-      <aside className="hidden w-60 shrink-0 border-r border-border bg-surface lg:block">
+      <aside className="no-print hidden w-60 shrink-0 border-r border-border bg-surface lg:block">
         {content}
       </aside>
 

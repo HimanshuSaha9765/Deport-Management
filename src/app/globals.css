@@ -76,11 +76,40 @@ body {
     background: #fff;
     font-size: 12px;
   }
-  .no-print {
+
+  /* 1. the app shell must never reach paper */
+  .no-print,
+  nav,
+  aside,
+  header {
     display: none !important;
+  }
+
+  /* 2. belt and braces: blank everything, then re-show only the print sheet */
+  body * {
+    visibility: hidden !important;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible !important;
   }
   .print-area {
     display: block !important;
-    position: static !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+  }
+
+  /* 3. the shell uses h-screen + overflow-hidden, which clips page 2 */
+  html,
+  body,
+  .app-shell,
+  .app-shell > div,
+  main {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
   }
 }

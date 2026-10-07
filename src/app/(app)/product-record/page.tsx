@@ -1,0 +1,108 @@
+import { db } from "@/lib/supabase/admin";
+import { requireUser } from "@/lib/auth";
+import { getScope } from "@/lib/scope";
+import { getCompany } from "@/lib/company";
+import { makeFY } from "@/lib/fy";
+import ProductRecordClient from "./ProductRecordClient";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * The per-product movement ledger lives at /products/[id]. This page is the
+ * way in: every product that exists at this depot, with its stock, band,
+ * value and last movement, filterable and printable as filtered.
+ */
+export default async function ProductRecordPage() {
+  const user = await requireUser();
+  const scope = await getScope(user);
+  // scope.fy is just the start YEAR; makeFY turns it into start/end/label
+  const fy = makeFY(scope.fy);
+
+  const [
+    { data: prods },
+    { data: bands },
+    { data: prices },
+    { data: lastMove },
+    { data: depot },
+  ] = await Promise.all([
+    db
+      .from("products")
+      .select(
+        "id, code, name, size, thickness, special_feature, finish, colour, material, is_active, categories(name)",
+      )
+      .order("name"),
+    db.from("v_stock_band").select("*").eq("depot_id", scope.depotId),
+    db.from("v_product_prices").select("*").eq("depot_id", scope.depotId),
+    db
+      .from("v_product_last_movement")
+      .select("*")
+      .eq("depot_id", scope.depotId),
+    db
+      .from("depots")
+      .select("name, company_name, address")
+      .eq("id", scope.depotId)
+      .single(),
+  ]);
+
+  const hide = (v: unknown) => {
+    const s = String(v ?? "").trim();
+    return !s || s.toUpperCase() === "SS" ? "" : s;
+  };
+
+  const bandBy = new Map((bands ?? []).map((b) => [b.product_id as number, b]));
+  const priceBy = new Map(
+    (prices ?? []).map((p) => [p.product_id as number, p]),
+  );
+  const moveBy = new Map(
+    (lastMove ?? []).map((m) => [m.product_id as number, m]),
+  );
+
+  const today = new Date();
+
+  const rows = (prods ?? []).map((p) => {
+    const b = bandBy.get(p.id as number);
+    const pr = priceBy.get(p.id as number);
+    const lm = moveBy.get(p.id as number);
+    const pieces = Number(b?.pieces ?? 0);
+    const buy = Number(pr?.avg_buy_paise ?? 0);
+    const last = (lm?.last_move_date as string) ?? null;
+
+    return {
+      id: p.id as number,
+      name: [
+        p.name,
+        p.size,
+        p.thickness,
+        p.special_feature,
+        p.finish,
+        hide(p.colour),
+        hide(p.material),
+        p.code,
+      ]
+        .filter((x) => x && String(x).trim() !== "")
+        .join(" "),
+      category:
+        (p.categories as unknown as { name: string } | null)?.name ?? "—",
+      active: p.is_active as boolean,
+      pieces,
+      band: (b?.band as string) ?? null,
+      avgBuy: buy,
+      avgSell: Number(pr?.avg_sell_paise ?? 0),
+      value: pieces * buy,
+      lastMove: last,
+      idleDays: last
+        ? Math.round((today.getTime() - new Date(last).getTime()) / 86400000)
+        : null,
+    };
+  });
+
+  return (
+    <ProductRecordClient
+      rows={rows}
+      categories={Array.from(new Set(rows.map((r) => r.category))).sort()}
+      company={await getCompany(scope.depotId)}
+      depotName={scope.depotName}
+      fyLabel={fy.label}
+    />
+  );
+}

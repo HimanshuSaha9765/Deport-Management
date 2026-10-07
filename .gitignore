@@ -1,41 +1,58 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ---------------------------------------------------------------------------
+# What must never reach GitHub.
+#
+# The first block is the one that matters. Your .env.local holds the Supabase
+# service-role key, which bypasses every check in the database. Pushing it to
+# a public repository hands anyone who finds it full read and write access to
+# twenty years of your records. Treat that file like the keys to the shop.
+# ---------------------------------------------------------------------------
 
-# dependencies
+# secrets
+.env
+.env.local
+.env*.local
+.env.production
+*.pem
+*.key
+
+# dependencies — Vercel reinstalls these from package-lock.json
 /node_modules
 /.pnp
 .pnp.*
 .yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# build output
 /.next/
 /out/
-
-# production
 /build
+/dist
+next-env.d.ts
 
-# misc
-.DS_Store
-*.pem
+# test and coverage
+/coverage
 
-# debug
+# vercel's own local files
+.vercel
+
+# typescript cache
+*.tsbuildinfo
+
+# logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+desktop.ini
+/.kilo
 
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# your own backups — downloaded from /api/backup. These contain every
+# customer, price and balance. Keep them on your disk, never in the repo.
+depot-backup-*.json
+*.xlsx

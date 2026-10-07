@@ -1,18 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "Depot Manager",
+  title: "Depot Management",
   description: "Multi-depot inventory, sales and receivables management",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
+/** Root layout holds no chrome — /login must render without the app shell. */
 export default function RootLayout({
   children,
 }: {
@@ -20,9 +19,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
-        <AppShell>{children}</AppShell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

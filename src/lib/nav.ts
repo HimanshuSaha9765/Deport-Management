@@ -11,7 +11,11 @@ import {
   FileText,
   BarChart3,
   Settings,
+  Bell,
   type LucideIcon,
+  Download,
+  Trophy,
+  AlertTriangle,
 } from "lucide-react";
 
 export type Role = "admin" | "manager";
@@ -22,8 +26,6 @@ export type NavItem = {
   icon: LucideIcon;
   /** Roles allowed to see this item. */
   roles: Role[];
-  /** Phase in which this screen gets built — shown as a badge while pending. */
-  phase: number;
 };
 
 export type NavSection = {
@@ -40,7 +42,12 @@ export const NAV: NavSection[] = [
         href: "/",
         icon: LayoutDashboard,
         roles: ["admin", "manager"],
-        phase: 10,
+      },
+      {
+        label: "Notifications",
+        href: "/notifications",
+        icon: Bell,
+        roles: ["admin", "manager"],
       },
     ],
   },
@@ -52,21 +59,18 @@ export const NAV: NavSection[] = [
         href: "/products",
         icon: Package,
         roles: ["admin", "manager"],
-        phase: 3,
       },
       {
         label: "Customers",
         href: "/customers",
         icon: Users,
         roles: ["admin", "manager"],
-        phase: 3,
       },
       {
         label: "Suppliers",
         href: "/suppliers",
         icon: Truck,
         roles: ["admin", "manager"],
-        phase: 3,
       },
     ],
   },
@@ -78,35 +82,48 @@ export const NAV: NavSection[] = [
         href: "/incoming",
         icon: ArrowDownToLine,
         roles: ["admin", "manager"],
-        phase: 4,
       },
       {
         label: "Outgoing",
         href: "/outgoing",
         icon: ArrowUpFromLine,
         roles: ["admin", "manager"],
-        phase: 5,
       },
       {
         label: "Payments",
         href: "/payments",
         icon: Wallet,
         roles: ["admin", "manager"],
-        phase: 6,
       },
       {
         label: "Returns",
         href: "/returns",
         icon: RotateCcw,
         roles: ["admin", "manager"],
-        phase: 7,
+      },
+      {
+        label: "Damage & Loss",
+        href: "/damage",
+        icon: AlertTriangle,
+        roles: ["admin", "manager"],
+      },
+      {
+        label: "Supplier Payments",
+        href: "/supplier-payments",
+        icon: Truck,
+        roles: ["admin", "manager"],
       },
       {
         label: "Expenses",
         href: "/expenses",
         icon: Receipt,
         roles: ["admin", "manager"],
-        phase: 8,
+      },
+      {
+        label: "Cash Book",
+        href: "/cash",
+        icon: Wallet,
+        roles: ["admin", "manager"],
       },
     ],
   },
@@ -118,21 +135,30 @@ export const NAV: NavSection[] = [
         href: "/bills",
         icon: FileText,
         roles: ["admin", "manager"],
-        phase: 9,
       },
       {
         label: "Product Record",
         href: "/product-record",
         icon: BarChart3,
         roles: ["admin", "manager"],
-        phase: 9,
       },
       {
         label: "Analytics",
         href: "/analytics",
         icon: BarChart3,
         roles: ["admin"],
-        phase: 10,
+      },
+      {
+        label: "Offer Winner",
+        href: "/offer-winner",
+        icon: Trophy,
+        roles: ["admin"],
+      },
+      {
+        label: "Export Year",
+        href: "/export",
+        icon: Download,
+        roles: ["admin"],
       },
     ],
   },
@@ -144,7 +170,6 @@ export const NAV: NavSection[] = [
         href: "/settings",
         icon: Settings,
         roles: ["admin"],
-        phase: 2,
       },
     ],
   },

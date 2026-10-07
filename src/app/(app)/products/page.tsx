@@ -1,0 +1,118 @@
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/supabase/admin";
+import { getScope } from "@/lib/scope";
+import { makeFY } from "@/lib/fy";
+import ProductsClient from "./ProductsClient";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProductsPage() {
+  const user = await requireUser();
+  const scope = await getScope(user);
+
+  // Stock is continuous, but it must be read AS AT the selected year.
+  // Looking at FY 2025-26 must not include goods that arrived in 2026-27.
+  const fy = makeFY(scope.fy);
+  const today = new Date().toISOString().slice(0, 10);
+  const asOf = fy.end < today ? fy.end : today;
+
+  const [
+    { data: products },
+    { data: categories },
+    { data: stock },
+    { data: prices },
+  ] = await Promise.all([
+    db
+      .from("products")
+      .select(
+        "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, reorder_low, reorder_enough, reorder_good, is_active, product_packings(pieces_per_box)",
+      )
+      .order("name"),
+    db.from("categories").select("id, name").order("name"),
+    // stock is strictly per depot; a product the depot has never handled
+    // simply has no row, so a new depot shows no phantom low-stock items
+    db.rpc("fn_stock_snapshot", { p_depot: scope.depotId, p_date: asOf }),
+    // average buy/sell are PER DEPOT — depot 2 may buy the same item at
+    // a different rate, so a company-wide average would mislead
+    db
+      .from("v_product_prices")
+      .select("product_id, avg_buy_paise, avg_sell_paise")
+      .eq("depot_id", scope.depotId),
+  ]);
+
+  const stockBy: Record<number, number> = {};
+  const stockedHere = new Set<number>();
+  for (const s of (stock ?? []) as { product_id: number; pieces: number }[]) {
+    stockBy[s.product_id] = s.pieces;
+    stockedHere.add(s.product_id);
+  }
+
+  const bandOf = (
+    pieces: number,
+    low: number | null,
+    enough: number | null,
+    good: number | null,
+  ): "low" | "enough" | "good" | "bulk" | null => {
+    if (low === null || enough === null || good === null) return null;
+    if (pieces <= low) return "low";
+    if (pieces <= enough) return "enough";
+    if (pieces <= good) return "good";
+    return "bulk";
+  };
+
+  const priceBy: Record<number, { buy: number | null; sell: number | null }> =
+    {};
+  for (const p of prices ?? [])
+    priceBy[p.product_id] = { buy: p.avg_buy_paise, sell: p.avg_sell_paise };
+
+  // Current stock value = today's pieces x average BUY price, which is what
+  // the goods actually cost rather than what they might sell for.
+  const buyBy = Object.fromEntries(
+    (prices ?? []).map((p) => [
+      p.product_id,
+      (p.avg_buy_paise as number | null) ?? 0,
+    ]),
+  );
+  const stockValue = Object.entries(stockBy).reduce(
+    (sum, [pid, pieces]) => sum + pieces * (buyBy[Number(pid)] ?? 0),
+    0,
+  );
+
+  return (
+    <ProductsClient
+      role={user.role}
+      depotName={`${scope.depotName} · stock as at ${asOf}`}
+      stockValue={stockValue}
+      categories={categories ?? []}
+      products={(products ?? []).map((p) => ({
+        id: p.id,
+        categoryId: p.category_id,
+        code: p.code,
+        name: p.name,
+        size: p.size,
+        thickness: p.thickness,
+        specialFeature: p.special_feature,
+        finish: p.finish,
+        colour: p.colour,
+        material: p.material,
+        reorderLow: p.reorder_low,
+        reorderEnough: p.reorder_enough,
+        reorderGood: p.reorder_good,
+        isActive: p.is_active,
+        packings: (p.product_packings ?? [])
+          .map((x) => x.pieces_per_box)
+          .sort((a, b) => b - a),
+        stock: stockBy[p.id] ?? 0,
+        band: bandOf(
+          stockBy[p.id] ?? 0,
+          p.reorder_low,
+          p.reorder_enough,
+          p.reorder_good,
+        ),
+        stockedHere: stockedHere.has(p.id),
+        avgBuy: priceBy[p.id]?.buy ?? null,
+        avgSell: priceBy[p.id]?.sell ?? null,
+      }))}
+    />
+  );
+}

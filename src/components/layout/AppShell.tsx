@@ -1,60 +1,93 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
-import { fyFromDate } from "@/lib/fy";
+import { setDepotAction, setFyAction } from "@/app/(app)/scope-actions";
 import type { Role } from "@/lib/nav";
+import IdleLogout from "@/components/IdleLogout";
+
+export type ShellUser = {
+  username: string;
+  fullName: string | null;
+  role: Role;
+};
+
+type Props = {
+  user: ShellUser;
+  depots: { id: number; name: string }[];
+  fys: number[];
+  depotId: number;
+  fy: number;
+  /** Minutes of doing nothing before the session is dropped. From Settings. */
+  idleMinutes: number;
+  /** Alert count at load; the bell keeps it fresh itself. Optional so the
+   *  shell still renders if the notifications migration has not been run. */
+  alerts?: { total: number; high: number };
+  countAlerts?: () => Promise<{ total: number; high: number }>;
+  children: React.ReactNode;
+};
 
 /**
- * Phase 0: role / depot / FY are local state with dummy data.
- * Phase 2 replaces these with the real session + the user's assigned depots.
+ * Depot and FY live in cookies (see lib/scope.ts) so every server component
+ * can filter by them. Changing either writes the cookie and refreshes.
  */
-const DEMO_DEPOTS = ["Rajkot — Main", "Morbi", "Ahmedabad"];
-
-export default function AppShell({ children }: { children: React.ReactNode }) {
+export default function AppShell({
+  user,
+  depots,
+  fys,
+  depotId,
+  fy,
+  idleMinutes,
+  alerts = { total: 0, high: 0 },
+  countAlerts,
+  children,
+}: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [role, setRole] = useState<Role>("admin");
-  const [depot, setDepot] = useState(DEMO_DEPOTS[0]);
-  const [fy, setFy] = useState(fyFromDate());
+  const [pending, start] = useTransition();
+  const router = useRouter();
+
+  const changeDepot = (id: number) =>
+    start(async () => {
+      await setDepotAction(id);
+      router.refresh();
+    });
+
+  const changeFy = (year: number) =>
+    start(async () => {
+      await setFyAction(year);
+      router.refresh();
+    });
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <Sidebar role={role} open={menuOpen} onClose={() => setMenuOpen(false)} />
+    <div className="app-shell flex h-screen overflow-hidden">
+      <IdleLogout minutes={idleMinutes} />
+      <Sidebar
+        role={user.role}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
-          role={role}
+          user={user}
           onMenu={() => setMenuOpen(true)}
-          depots={DEMO_DEPOTS}
-          depot={depot}
-          onDepotChange={setDepot}
+          depots={depots}
+          depotId={depotId}
+          onDepotChange={changeDepot}
+          fys={fys}
           fy={fy}
-          onFyChange={setFy}
+          onFyChange={changeFy}
+          busy={pending}
+          alerts={alerts}
+          countAlerts={countAlerts}
         />
-
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
-
-        {/* Temporary dev-only role toggle so you can see both navs. Removed in Phase 2. */}
-        <div className="no-print flex shrink-0 items-center gap-2 border-t border-border bg-warn-soft px-4 py-1.5 text-[11px] text-warn">
-          <span className="font-semibold">DEV</span>
-          <span>preview role:</span>
-          <button
-            onClick={() => setRole("admin")}
-            className={`rounded px-2 py-0.5 ${role === "admin" ? "bg-white font-semibold" : ""}`}
-          >
-            Admin
-          </button>
-          <button
-            onClick={() => setRole("manager")}
-            className={`rounded px-2 py-0.5 ${role === "manager" ? "bg-white font-semibold" : ""}`}
-          >
-            Manager
-          </button>
-          <span className="ml-auto hidden sm:inline">
-            this bar disappears in Phase 2
-          </span>
-        </div>
+        <main
+          className={`flex-1 overflow-y-auto p-4 sm:p-6 ${pending ? "opacity-60" : ""}`}
+        >
+          {children}
+        </main>
       </div>
     </div>
   );
