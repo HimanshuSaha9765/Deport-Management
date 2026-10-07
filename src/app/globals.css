@@ -7,6 +7,10 @@
 @theme {
   --color-bg: #f7f8fa;
   --color-surface: #ffffff;
+  /* One step down from surface: table headers, hover rows, skeletons.
+     Was referenced as bg-surface-2 in several files but never defined, so
+     those backgrounds silently rendered as nothing. */
+  --color-surface-2: #f2f4f7;
   --color-border: #e4e7ec;
   --color-border-strong: #d0d5dd;
 
