@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase/admin";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
 import ProductsClient from "./ProductsClient";
+import { todayIST } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function ProductsPage() {
   // Stock is continuous, but it must be read AS AT the selected year.
   // Looking at FY 2025-26 must not include goods that arrived in 2026-27.
   const fy = makeFY(scope.fy);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const asOf = fy.end < today ? fy.end : today;
 
   const [
@@ -103,12 +104,20 @@ export default async function ProductsPage() {
           .map((x) => x.pieces_per_box)
           .sort((a, b) => b - a),
         stock: stockBy[p.id] ?? 0,
-        band: bandOf(
-          stockBy[p.id] ?? 0,
-          p.reorder_low,
-          p.reorder_enough,
-          p.reorder_good,
-        ),
+        // A product this depot has NEVER handled has no stock level here, so
+        // it has no band either. Without this it reads as 0 pieces, which is
+        // "at or below the low mark", and the KPI counts items the depot has
+        // never once stocked. The table already said "not stocked here" while
+        // the KPI counted it -- deciding it in one place is what stops the
+        // two from disagreeing.
+        band: stockedHere.has(p.id as number)
+          ? bandOf(
+              stockBy[p.id] ?? 0,
+              p.reorder_low,
+              p.reorder_enough,
+              p.reorder_good,
+            )
+          : null,
         stockedHere: stockedHere.has(p.id),
         avgBuy: priceBy[p.id]?.buy ?? null,
         avgSell: priceBy[p.id]?.sell ?? null,

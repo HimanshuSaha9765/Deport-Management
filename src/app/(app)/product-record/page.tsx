@@ -85,7 +85,10 @@ export default async function ProductRecordPage() {
         (p.categories as unknown as { name: string } | null)?.name ?? "—",
       active: p.is_active as boolean,
       pieces,
-      band: (b?.band as string) ?? null,
+      // same rule as the Products page: no history at this depot means no
+      // band. v_stock_band hands back 'low' for a product sitting at zero
+      // simply because it has never been here.
+      band: b?.ever_stocked ? ((b.band as string) ?? null) : null,
       avgBuy: buy,
       avgSell: Number(pr?.avg_sell_paise ?? 0),
       value: pieces * buy,

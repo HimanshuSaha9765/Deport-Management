@@ -139,7 +139,7 @@ export default function ExpensesClient({
         );
       })
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-  }, [rows, q, cat, month, from, to]);
+  }, [rows, q, cat, month, from, to, ownerOnly]);
 
   /**
    * The register reads oldest-first, because a balance only means anything in
