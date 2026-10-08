@@ -17,6 +17,7 @@ export default async function ExpensesPage() {
     { data: rows, error },
     { data: cats },
     { data: summary },
+    { data: book },
     { data: depot },
   ] = await Promise.all([
     db
@@ -32,6 +33,15 @@ export default async function ExpensesPage() {
       .select("id, name, needs_note, is_active")
       .order("name"),
     db.rpc("fn_cash_summary", {
+      p_depot: scope.depotId,
+      p_from: fy.start,
+      p_to: fy.end,
+    }),
+    // The running balance is NOT recomputed here. It is read off the cash
+    // book, so the number beside an expense is the same number the Cash Book
+    // page and the exported workbook show for that moment. Three independent
+    // versions of "cash in hand" is exactly what went wrong before.
+    db.rpc("fn_cash_book", {
       p_depot: scope.depotId,
       p_from: fy.start,
       p_to: fy.end,
@@ -58,6 +68,16 @@ export default async function ExpensesPage() {
 
   const s = (summary as Record<string, number>[] | null)?.[0];
 
+  // expense id -> cash balance immediately after it. Owner-settled expenses
+  // are absent from the cash book on purpose, so they stay out of this map
+  // and the page shows a dash rather than an unchanged number.
+  const balanceAfter = new Map<number, number>();
+  for (const r of (book ?? []) as Record<string, unknown>[]) {
+    if (r.kind === "expense") {
+      balanceAfter.set(Number(r.ref_id), Number(r.running_paise ?? 0));
+    }
+  }
+
   return (
     <ExpensesClient
       rows={(rows ?? []).map((e) => ({
@@ -68,6 +88,7 @@ export default async function ExpensesPage() {
         amount: (e.amount_paise as number) ?? 0,
         note: (e.note as string) ?? "",
         paidBy: ((e.paid_by as string) ?? "depot") as "depot" | "owner",
+        balanceAfter: balanceAfter.get(e.id as number) ?? null,
       }))}
       categories={(cats ?? []).map((c) => ({
         id: c.id as number,

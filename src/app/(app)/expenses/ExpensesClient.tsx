@@ -44,6 +44,12 @@ type Row = {
   note: string;
   /** 'owner' = settled from the owner's own money; depot cash did not move. */
   paidBy: "depot" | "owner";
+  /**
+   * Cash in hand immediately after this expense, taken from the cash book.
+   * null for an owner-settled expense: no till movement, so there is no
+   * balance to report and a repeated number would only mislead.
+   */
+  balanceAfter: number | null;
 };
 
 type Cat = { id: number; name: string; needsNote: boolean; active: boolean };
@@ -77,7 +83,7 @@ export default function ExpensesClient({
   company: { name: string; address: string; show?: boolean };
   categories: Cat[];
   moneyInHand: number;
-  /** Cash in hand at the start of the year, so the register can count down. */
+  /** Cash in hand at the start of the year. */
   openingPaise: number;
   isAdmin: boolean;
   fyLabel: string;
@@ -153,47 +159,22 @@ export default function ExpensesClient({
   const total = shown.reduce((s2, r) => s2 + r.amount, 0);
 
   /**
-   * Cash in hand as the range opens. The figure the server sends is the
-   * opening for the whole financial year, so anything spent between the start
-   * of the year and the first row shown has to come off it.
+   * Nothing about cash is worked out here any more.
    *
-   * Receipts are deliberately left out of this column — it is an expense
-   * register, and mixing money coming in would make the line stop meaning
-   * "what is left after this payment". The Cash Book is where both sides meet.
+   * This page used to derive its own running balance from `openingPaise`
+   * minus the expenses on screen. That quietly ignored receipts, supplier
+   * payouts and refunds, so "Balance left" and "Money in hand" showed two
+   * different numbers on the same screen and neither matched the Cash Book.
+   * Both figures now come from the cash book, which is the only thing
+   * entitled to say what cash in hand is.
    */
-  const earliestShown = ordered[0]?.date ?? "";
-  const openingBalance = useMemo(() => {
-    const ids = new Set(shown.map((r) => r.id));
-    const spentBefore = earliestShown
-      ? rows
-          .filter(
-            (r) =>
-              !ids.has(r.id) && r.date < earliestShown && r.paidBy === "depot",
-          )
-          .reduce((s2, r) => s2 + r.amount, 0)
-      : 0;
-    return openingPaise - spentBefore;
-  }, [rows, shown, earliestShown, openingPaise]);
-
-  const balanceById = useMemo(() => {
-    const m = new Map<number, number>();
-    let bal = openingBalance;
-    for (const r of ordered) {
-      // an owner-paid expense is real spending but no depot money moved,
-      // so the cash line must stay exactly where it was
-      if (r.paidBy === "depot") bal -= r.amount;
-      m.set(r.id, bal);
-    }
-    return m;
-  }, [ordered, openingBalance]);
-
-  // spending that actually left the till, used for the cash line only
-  const totalFromTill = shown.reduce(
-    (s2, r) => (r.paidBy === "depot" ? s2 + r.amount : s2),
+  const ownerPaidTotal = shown.reduce(
+    (s2, r) => (r.paidBy === "owner" ? s2 + r.amount : s2),
     0,
   );
-  const ownerPaidTotal = total - totalFromTill;
-  const closingBalance = openingBalance - totalFromTill;
+
+  /** Date of the oldest row on screen — a label for the printed sheet only. */
+  const earliestShown = ordered[0]?.date ?? "";
 
   const biggest = shown.reduce((m, r) => (r.amount > m ? r.amount : m), 0);
 
@@ -325,9 +306,9 @@ export default function ExpensesClient({
               ]
             : []),
           {
-            label: "Balance left",
-            value: formatPaise(closingBalance),
-            tone: closingBalance < 0 ? "text-neg" : "",
+            label: "Money in hand",
+            value: formatPaise(moneyInHand),
+            tone: moneyInHand < 0 ? "text-neg" : "",
           },
           {
             label: "Money in hand",
@@ -667,7 +648,7 @@ export default function ExpensesClient({
                 <th className="px-3 py-2 font-medium">Note</th>
                 <th className="px-3 py-2 text-right font-medium">Amount</th>
                 <th className="px-3 py-2 text-right font-medium">
-                  Balance left
+                  Cash in hand
                 </th>
                 <th className="px-3 py-2 text-right font-medium">Actions</th>
               </tr>
@@ -692,12 +673,12 @@ export default function ExpensesClient({
                   </td>
                   <td
                     className={`tabular px-3 py-2 text-right ${
-                      (balanceById.get(r.id) ?? 0) < 0
-                        ? "text-neg"
-                        : "text-ink-muted"
+                      (r.balanceAfter ?? 0) < 0 ? "text-neg" : "text-ink-muted"
                     }`}
                   >
-                    {formatPaise(balanceById.get(r.id) ?? 0)}
+                    {r.balanceAfter === null
+                      ? "—"
+                      : formatPaise(r.balanceAfter)}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
@@ -735,10 +716,10 @@ export default function ExpensesClient({
                 </td>
                 <td
                   className={`tabular px-3 py-2 text-right ${
-                    closingBalance < 0 ? "text-neg" : ""
+                    moneyInHand < 0 ? "text-neg" : ""
                   }`}
                 >
-                  {formatPaise(closingBalance)}
+                  {formatPaise(moneyInHand)}
                 </td>
                 <td />
               </tr>
@@ -766,7 +747,7 @@ export default function ExpensesClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {["Sr", "Date", "Category", "Note", "Amount", "Balance left"].map(
+              {["Sr", "Date", "Category", "Note", "Amount", "Cash in hand"].map(
                 (h) => (
                   <th
                     key={h}
@@ -791,7 +772,7 @@ export default function ExpensesClient({
                 Opening balance in hand
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-semibold">
-                {formatPaise(openingBalance)}
+                {formatPaise(openingPaise)}
               </td>
             </tr>
             {ordered.map((r, i) => (
@@ -806,7 +787,7 @@ export default function ExpensesClient({
                   {formatPaise(r.amount)}
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right">
-                  {formatPaise(balanceById.get(r.id) ?? 0)}
+                  {r.balanceAfter === null ? "—" : formatPaise(r.balanceAfter)}
                 </td>
               </tr>
             ))}
@@ -821,7 +802,7 @@ export default function ExpensesClient({
                 {formatPaise(total)}
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-semibold">
-                {formatPaise(closingBalance)}
+                {formatPaise(moneyInHand)}
               </td>
             </tr>
           </tbody>
