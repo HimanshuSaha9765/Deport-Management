@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useEffect, useState } from "react";
 import { Eye, EyeOff, LogIn, Clock } from "lucide-react";
 import { loginAction, type LoginState } from "./actions";
+import { clearIdleStamp } from "@/lib/idle-stamp";
 
 const initial: LoginState = { error: null };
 
@@ -21,9 +22,17 @@ export default function LoginForm({
   const [toast, setToast] = useState(signedOutIdle);
 
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(false), 12_000);
-    return () => clearTimeout(t);
+    // THE FIX for "login bounces you straight back out": the idle-stamp in
+    // localStorage describes the PREVIOUS session. If it survived the idle
+    // sign-out, the freshly rendered app shell compared it against the clock
+    // and instantly signed the new login out again. The stamp is dead the
+    // moment this page appears — every login starts from a clean slate.
+    clearIdleStamp();
+
+    if (toast) {
+      const t = setTimeout(() => setToast(false), 12_000);
+      return () => clearTimeout(t);
+    }
   }, [toast]);
 
   return (

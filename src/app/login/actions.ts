@@ -89,10 +89,12 @@ export async function loginAction(
   // the idle clock starts now — without this, a user who signed in and then
   // left the browser untouched would be judged from their PREVIOUS session's
   // last_seen_at, which could be days old
-  await db
+  const { error: seenErr } = await db
     .from("app_users")
     .update({ last_seen_at: new Date().toISOString() })
     .eq("id", data.user.id);
+  if (seenErr)
+    console.error("[login] could not reset last_seen_at:", seenErr.message);
 
   redirect("/");
 }

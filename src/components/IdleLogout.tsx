@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { heartbeatAction } from "@/app/(app)/scope-actions";
 import { idleSignOutAction } from "@/app/login/actions";
+import {
+  readIdleStamp,
+  writeIdleStamp,
+  clearIdleStamp,
+} from "@/lib/idle-stamp";
 
 /**
  * Signs the user out after a stretch of doing nothing.
@@ -15,13 +20,15 @@ import { idleSignOutAction } from "@/app/login/actions";
  *
  *  2. A server round-trip at the end (idleSignOutAction) that DESTROYS the
  *     session — the old code only navigated to /login, leaving the cookie
- *     alive, so the "locked" app was one back-button press away.
+ *     alive, so the "locked" app was one back-button press away. The call
+ *     is raced against a short timeout so a dead network can never leave
+ *     the page hanging: the navigation to /login always happens.
  *
  *  3. A "last seen" stamp in localStorage for the closed-tab / slept-laptop
  *     case: if this page was dead for longer than the window allows, sign
- *     out the moment it wakes. The stamp is written on ACTIVITY ONLY — the
- *     old code also refreshed it every second from the countdown tick, which
- *     made "last seen" meaningless and let a stale page vouch for itself.
+ *     out the moment it wakes. The stamp is written on ACTIVITY ONLY, and
+ *     it is CLEARED BY THE LOGIN PAGE — it describes the previous session
+ *     and must never be allowed to judge a fresh login.
  *
  *  The server has the final word regardless: lib/auth.ts compares the
  *  user's last_seen_at against the idle setting on every request, so no
@@ -29,9 +36,11 @@ import { idleSignOutAction } from "@/app/login/actions";
  *
  * Both roles are treated the same. Nobody gets to leave the till unlocked.
  */
-const STAMP = "dm_last_seen";
+
 /** How often real activity may ping the server, in ms. */
 const PING_EVERY_MS = 45_000;
+/** Never wait longer than this for the sign-out round-trip. */
+const SIGNOUT_TIMEOUT_MS = 3_000;
 
 export default function IdleLogout({
   minutes,
@@ -50,14 +59,16 @@ export default function IdleLogout({
     async function signOut() {
       if (signingOut.current) return;
       signingOut.current = true;
+      // the stamp dies FIRST: it described the old session, and a second
+      // trigger must not re-enter while the round-trip is in flight
+      clearIdleStamp();
       try {
-        localStorage.removeItem(STAMP);
-      } catch {
-        /* private mode — the navigation below still happens */
-      }
-      try {
-        // ends the real session, writes the audit row
-        await idleSignOutAction();
+        // ends the real session, writes the audit row — but never wait for
+        // it longer than the timeout, the navigation below must always win
+        await Promise.race([
+          idleSignOutAction(),
+          new Promise((r) => setTimeout(r, SIGNOUT_TIMEOUT_MS)),
+        ]);
       } catch {
         // network dead or session already gone — still leave the page
       }
@@ -65,23 +76,15 @@ export default function IdleLogout({
     }
 
     // guard 3 — was this tab away (or the machine asleep) for too long?
-    try {
-      const seen = Number(localStorage.getItem(STAMP) || 0);
-      if (seen && Date.now() - seen > limitMs) {
-        signOut();
-        return;
-      }
-    } catch {
-      /* no localStorage — the server gate still applies */
+    const seen = readIdleStamp();
+    if (seen && Date.now() - seen > limitMs) {
+      signOut();
+      return;
     }
 
     function bump() {
       deadline.current = Date.now() + limitMs;
-      try {
-        localStorage.setItem(STAMP, String(Date.now()));
-      } catch {
-        /* ignore */
-      }
+      writeIdleStamp();
       setLeft(null);
       // tell the server about genuine activity, at most every 45s
       const now = Date.now();
@@ -105,14 +108,10 @@ export default function IdleLogout({
 
     function onVisible() {
       if (document.visibilityState === "visible") {
-        try {
-          const last = Number(localStorage.getItem(STAMP) || 0);
-          if (last && Date.now() - last > limitMs) {
-            signOut();
-            return;
-          }
-        } catch {
-          /* ignore */
+        const last = readIdleStamp();
+        if (last && Date.now() - last > limitMs) {
+          signOut();
+          return;
         }
         bump();
       }
@@ -148,11 +147,7 @@ export default function IdleLogout({
       <button
         onClick={() => {
           deadline.current = Date.now() + limitMs;
-          try {
-            localStorage.setItem(STAMP, String(Date.now()));
-          } catch {
-            /* ignore */
-          }
+          writeIdleStamp();
           lastPing.current = 0;
           heartbeatAction().catch(() => {});
           setLeft(null);
