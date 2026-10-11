@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertUser, requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
+import { writeAudit } from "@/lib/audit";
+import { formatPaise } from "@/lib/money";
 import type { ActionResult } from "@/components/ui";
 
 export type OpenBill = {
@@ -132,6 +134,45 @@ export async function savePaymentAction(
 
     if (error) return { ok: false, message: error.message };
 
+    const paymentId = Number(data);
+
+    // ── audit: to whom, how much, which mode, what it settled ─────────────
+    const [{ data: saved }, { data: cust }, { data: mode }] = await Promise.all(
+      [
+        db
+          .from("payments")
+          .select("advance_paise, fy_start_year")
+          .eq("id", paymentId)
+          .single(),
+        db.from("customers").select("name").eq("id", p.customer_id).single(),
+        db.from("payment_modes").select("name").eq("id", p.mode_id).single(),
+      ],
+    );
+    const custName = (cust?.name as string) ?? `customer #${p.customer_id}`;
+    const adv = (saved?.advance_paise as number) ?? 0;
+    await writeAudit({
+      entity: "payment",
+      action: p.id ? "update" : "create",
+      actor: user.username,
+      entityId: paymentId,
+      depotId: scope.depotId,
+      fy: (saved?.fy_start_year as number) ?? null,
+      summary: `Received ${formatPaise(p.amount_paise)} from ${custName} · ${
+        (mode?.name as string) ?? "payment"
+      }${adv > 0 ? ` · ${formatPaise(adv)} held as advance` : ""}`,
+      details: {
+        pay_date: p.pay_date,
+        customer: custName,
+        mode: mode?.name ?? null,
+        amount_paise: p.amount_paise,
+        roundoff_paise: p.roundoff_paise,
+        advance_paise: adv,
+        bills_chosen:
+          p.strategy === "specific" ? p.bill_ids : "fifo (oldest first)",
+        note: p.note,
+      },
+    });
+
     revalidatePath("/payments");
     revalidatePath("/customers");
     revalidatePath("/outgoing");
@@ -155,7 +196,9 @@ export async function deletePaymentAction(id: number): Promise<ActionResult> {
 
     const { data: pay } = await db
       .from("payments")
-      .select("id, depot_id")
+      .select(
+        "id, depot_id, customer_id, pay_date, amount_paise, roundoff_paise, advance_paise, customers(name), payment_modes(name)",
+      )
       .eq("id", id)
       .single();
     if (!pay || pay.depot_id !== scope.depotId)
@@ -164,6 +207,35 @@ export async function deletePaymentAction(id: number): Promise<ActionResult> {
     // allocations cascade, which re-opens every bill this payment had closed
     const { error } = await db.from("payments").delete().eq("id", id);
     if (error) return { ok: false, message: error.message };
+
+    // the money this payment was holding re-spreads across the customer's
+    // remaining bills (or sits as advance on another payment) instead of
+    // silently vanishing with the deleted row
+    await db.rpc("fn_reallocate_customer_credit", {
+      p_cust: pay.customer_id as number,
+    });
+
+    const custName =
+      ((pay.customers as unknown as { name: string } | null)?.name as string) ??
+      `customer #${pay.customer_id}`;
+    await writeAudit({
+      entity: "payment",
+      action: "delete",
+      actor: user.username,
+      entityId: id,
+      depotId: scope.depotId,
+      summary: `Deleted payment of ${formatPaise((pay.amount_paise as number) ?? 0)} from ${custName}`,
+      details: {
+        pay_date: pay.pay_date,
+        customer: custName,
+        mode:
+          ((pay.payment_modes as unknown as { name: string } | null)
+            ?.name as string) ?? null,
+        amount_paise: pay.amount_paise,
+        roundoff_paise: pay.roundoff_paise,
+        advance_paise: pay.advance_paise,
+      },
+    });
 
     revalidatePath("/payments");
     revalidatePath("/customers");

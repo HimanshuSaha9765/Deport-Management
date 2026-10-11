@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { createAuthClient } from "@/lib/supabase/server";
 import { db } from "@/lib/supabase/admin";
-import { usernameToEmail } from "@/lib/auth";
+import { usernameToEmail, getSessionUser } from "@/lib/auth";
+import { writeAudit } from "@/lib/audit";
 
 export type LoginState = { error: string | null };
 
@@ -85,11 +86,46 @@ export async function loginAction(
   // ── 4. clean slate ─────────────────────────────────────────────────────
   await db.rpc("fn_login_ok", { p_username: username });
 
+  // the idle clock starts now — without this, a user who signed in and then
+  // left the browser untouched would be judged from their PREVIOUS session's
+  // last_seen_at, which could be days old
+  await db
+    .from("app_users")
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq("id", data.user.id);
+
   redirect("/");
 }
 
 export async function logoutAction() {
+  const user = await getSessionUser();
+  if (user) {
+    await writeAudit({
+      entity: "auth",
+      action: "logout",
+      actor: user.username,
+      summary: `Signed out (${user.username})`,
+    });
+  }
   const auth = await createAuthClient();
   await auth.auth.signOut();
   redirect("/login");
+}
+
+/**
+ * Called by the browser's idle timer at the moment it gives up. Ends the REAL
+ * session server-side — the old code only navigated to /login, which left the
+ * Supabase cookie valid, so the "locked" app was one back-button away.
+ */
+export async function idleSignOutAction() {
+  const user = await getSessionUser();
+  if (!user) return; // already gone — nothing to end
+  await writeAudit({
+    entity: "auth",
+    action: "logout_idle",
+    actor: user.username,
+    summary: "Signed out automatically — idle timeout reached",
+  });
+  const auth = await createAuthClient();
+  await auth.auth.signOut();
 }

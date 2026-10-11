@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertDepotAccess, assertUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
-import { toPaise } from "@/lib/money";
+import { toPaise, formatPaise } from "@/lib/money";
+import { writeAudit } from "@/lib/audit";
 import type { ActionResult } from "@/components/ui";
 
 function fail(e: unknown): ActionResult {
@@ -43,6 +44,7 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
       );
     }
 
+    let customerId = Number(id);
     if (id) {
       const { error } = await db
         .from("customers")
@@ -52,11 +54,32 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
     } else {
       // customer_balances is written by the customers_balance_sync trigger
       // (migration 06), so the opening balance shows up immediately.
-      const { error } = await db
+      const { data: created, error } = await db
         .from("customers")
-        .insert({ ...row, depot_id: scope.depotId });
+        .insert({ ...row, depot_id: scope.depotId })
+        .select("id")
+        .single();
       if (error) throw new Error(friendly(error.message));
+      customerId = Number(created?.id ?? 0);
     }
+
+    await writeAudit({
+      entity: "customer",
+      action: id ? "update" : "create",
+      actor: user.username,
+      entityId: customerId,
+      depotId: scope.depotId,
+      summary: `${id ? "Updated" : "Created"} customer "${name}"${
+        row.opening_due ? ` · opening due ${formatPaise(row.opening_due)}` : ""
+      }${row.opening_advance ? ` · opening advance ${formatPaise(row.opening_advance)}` : ""}`,
+      details: {
+        name,
+        phone: row.phone,
+        credit_days: row.credit_days,
+        opening_due_paise: row.opening_due,
+        opening_advance_paise: row.opening_advance,
+      },
+    });
 
     revalidatePath("/customers");
     return {
@@ -72,7 +95,7 @@ export async function deleteCustomerAction(
   fd: FormData,
 ): Promise<ActionResult> {
   try {
-    await assertAdmin();
+    const user = await assertAdmin();
     const id = Number(fd.get("id"));
 
     const { count } = await db
@@ -85,9 +108,29 @@ export async function deleteCustomerAction(
       );
     }
 
+    const { data: gone } = await db
+      .from("customers")
+      .select("name, phone, opening_due, opening_advance")
+      .eq("id", id)
+      .single();
+
     await db.from("customer_balances").delete().eq("customer_id", id);
     const { error } = await db.from("customers").delete().eq("id", id);
     if (error) throw new Error(error.message);
+
+    await writeAudit({
+      entity: "customer",
+      action: "delete",
+      actor: user.username,
+      entityId: id,
+      summary: `Deleted customer "${(gone?.name as string) ?? id}"`,
+      details: {
+        name: gone?.name ?? null,
+        phone: gone?.phone ?? null,
+        opening_due_paise: gone?.opening_due ?? null,
+        opening_advance_paise: gone?.opening_advance ?? null,
+      },
+    });
 
     revalidatePath("/customers");
     return { ok: true, message: "Customer deleted." };
@@ -100,12 +143,31 @@ export async function setCustomerActiveAction(
   fd: FormData,
 ): Promise<ActionResult> {
   try {
-    await assertAdmin();
+    const user = await assertAdmin();
+    const cid = Number(fd.get("id"));
+    const active = String(fd.get("active")) === "true";
+
+    const { data: row } = await db
+      .from("customers")
+      .select("name")
+      .eq("id", cid)
+      .single();
+
     const { error } = await db
       .from("customers")
-      .update({ is_active: String(fd.get("active")) === "true" })
-      .eq("id", Number(fd.get("id")));
+      .update({ is_active: active })
+      .eq("id", cid);
     if (error) throw new Error(error.message);
+
+    await writeAudit({
+      entity: "customer",
+      action: "update",
+      actor: user.username,
+      entityId: cid,
+      summary: `Customer "${(row?.name as string) ?? cid}" marked ${active ? "active" : "inactive"}`,
+      details: { name: row?.name ?? null, is_active: active },
+    });
+
     revalidatePath("/customers");
     return { ok: true, message: "Updated." };
   } catch (e) {

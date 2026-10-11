@@ -16,6 +16,7 @@ import {
   Download,
   Trophy,
   AlertTriangle,
+  History,
 } from "lucide-react";
 
 export type Role = "admin" | "manager";
@@ -171,6 +172,7 @@ export const NAV: NavSection[] = [
         icon: Settings,
         roles: ["admin"],
       },
+      { label: "Audit Logs", href: "/audit", icon: History, roles: ["admin"] },
     ],
   },
 ];

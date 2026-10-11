@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
+import { writeAudit } from "@/lib/audit";
+import { formatPaise } from "@/lib/money";
 import type { ActionResult } from "@/components/ui";
 
 export async function saveExpenseAction(payload: {

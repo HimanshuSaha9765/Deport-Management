@@ -76,10 +76,6 @@ export default function Sidebar({ role, open, onClose }: Props) {
           </div>
         ))}
       </div>
-
-      <div className="shrink-0 border-t border-border px-4 py-2.5 text-[10px] text-ink-subtle">
-        Phase 10 · analytics
-      </div>
     </nav>
   );
 

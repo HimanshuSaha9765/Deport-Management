@@ -67,6 +67,9 @@ const TABLES = [
   // phase 11
   "notifications",
   "reminders",
+  // request 17: the audit trail (log rows reference deleted entities, so
+  // they are dumped last, after everything they could point at)
+  "audit_log",
 ];
 
 /** Supabase caps a single select; page through so a big table is not truncated. */

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertUser, requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
+import { annotateLines, writeAudit } from "@/lib/audit";
+import { formatPaise, formatQty } from "@/lib/money";
 import type { ActionResult } from "@/components/ui";
 
 /* ===========================================================================
@@ -134,6 +136,43 @@ export async function saveReturnAction(payload: {
 
   if (error) return { ok: false, message: error.message };
 
+  const returnId = data as number;
+
+  // ── audit: which products came back, from whom, against which bill ─────
+  const [{ data: saved }, { data: cust }, { data: bill }] = await Promise.all([
+    db
+      .from("sales_returns")
+      .select("total_paise, refund_paise, advance_paise, fy_start_year")
+      .eq("id", returnId)
+      .single(),
+    db.from("customers").select("name").eq("id", payload.customer_id).single(),
+    db.from("sales_bills").select("bill_no").eq("id", payload.bill_id).single(),
+  ]);
+  const custName = (cust?.name as string) ?? `customer #${payload.customer_id}`;
+  await writeAudit({
+    entity: "return",
+    action: payload.id ? "update" : "create",
+    actor: user.username,
+    entityId: returnId,
+    depotId: scope.depotId,
+    fy: (saved?.fy_start_year as number) ?? null,
+    summary: `${payload.id ? "Updated" : "Recorded"} return on bill ${
+      (bill?.bill_no as string) ?? `#${payload.bill_id}`
+    } · ${custName} · ${formatPaise((saved?.total_paise as number) ?? 0)} · ${
+      lines.length
+    } product${lines.length === 1 ? "" : "s"}, refund ${formatPaise(payload.refund_paise)}`,
+    details: {
+      return_date: payload.return_date,
+      customer: custName,
+      bill_no: bill?.bill_no ?? null,
+      total_paise: saved?.total_paise ?? null,
+      refund_paise: payload.refund_paise,
+      advance_paise: saved?.advance_paise ?? null,
+      note: payload.note,
+      lines: await annotateLines(payload.lines),
+    },
+  });
+
   revalidatePath("/returns");
   revalidatePath("/outgoing");
   revalidatePath("/products");
@@ -141,16 +180,19 @@ export async function saveReturnAction(payload: {
   return {
     ok: true,
     message: payload.id ? "Return updated." : "Return saved.",
-    id: data as number,
+    id: returnId,
   };
 }
 
 export async function deleteReturnAction(id: number): Promise<ActionResult> {
-  await assertAdmin();
+  const user = await assertAdmin();
+  const scope = await getScope(user);
 
   const { data: row } = await db
     .from("sales_returns")
-    .select("bill_id")
+    .select(
+      "bill_id, customer_id, total_paise, refund_paise, fy_start_year, customers(name), sales_bills(bill_no)",
+    )
     .eq("id", id)
     .single();
 
@@ -160,6 +202,37 @@ export async function deleteReturnAction(id: number): Promise<ActionResult> {
 
   if (row?.bill_id)
     await db.rpc("fn_recache_bill_totals", { p_bill: row.bill_id as number });
+
+  // the deleted return's credit, and every payment advance, re-spreads over
+  // the bills that just reopened
+  if (row?.customer_id)
+    await db.rpc("fn_reallocate_customer_credit", {
+      p_cust: row.customer_id as number,
+    });
+
+  const custName =
+    ((row?.customers as unknown as { name: string } | null)?.name as string) ??
+    `customer #${row?.customer_id ?? "?"}`;
+  await writeAudit({
+    entity: "return",
+    action: "delete",
+    actor: user.username,
+    entityId: id,
+    depotId: scope.depotId,
+    fy: (row?.fy_start_year as number) ?? null,
+    summary: `Deleted return on bill ${
+      ((row?.sales_bills as unknown as { bill_no: string } | null)
+        ?.bill_no as string) ?? (row?.bill_id ? `#${row.bill_id}` : "?")
+    } · ${custName} · was ${formatPaise((row?.total_paise as number) ?? 0)}`,
+    details: {
+      customer: custName,
+      bill_no:
+        ((row?.sales_bills as unknown as { bill_no: string } | null)
+          ?.bill_no as string) ?? null,
+      total_paise: row?.total_paise ?? null,
+      refund_paise: row?.refund_paise ?? null,
+    },
+  });
 
   revalidatePath("/returns");
   revalidatePath("/outgoing");
@@ -202,19 +275,92 @@ export async function saveDamageAction(payload: {
 
   if (error) return { ok: false, message: error.message };
 
+  const entryId = data as number;
+
+  // ── audit: which product, how many pieces, what it cost ────────────────
+  const [{ data: saved }, { data: prod }] = await Promise.all([
+    db
+      .from("damage_entries")
+      .select("value_paise, fy_start_year")
+      .eq("id", entryId)
+      .single(),
+    db.from("products").select("name").eq("id", payload.product_id).single(),
+  ]);
+  const prodName = (prod?.name as string) ?? `product #${payload.product_id}`;
+  const REASONS: Record<string, string> = {
+    damage: "damage",
+    loss: "loss",
+    theft: "theft",
+    expiry: "expiry",
+    other: "other",
+  };
+  await writeAudit({
+    entity: "damage",
+    action: payload.id ? "update" : "create",
+    actor: user.username,
+    entityId: entryId,
+    depotId: scope.depotId,
+    fy: (saved?.fy_start_year as number) ?? null,
+    summary: `${payload.id ? "Updated" : "Recorded"} ${REASONS[payload.reason] ?? payload.reason}: ${formatQty(
+      payload.pieces,
+    )} pcs ${prodName} · ${formatPaise((saved?.value_paise as number) ?? 0)}`,
+    details: {
+      entry_date: payload.entry_date,
+      product: prodName,
+      pieces: payload.pieces,
+      rate_paise: Number(payload.rate_paise) || 0,
+      value_paise: saved?.value_paise ?? null,
+      reason: payload.reason,
+      note: payload.note,
+    },
+  });
+
   revalidatePath("/damage");
   revalidatePath("/products");
   return {
     ok: true,
     message: payload.id ? "Entry updated." : "Entry saved.",
-    id: data as number,
+    id: entryId,
   };
 }
 
 export async function deleteDamageAction(id: number): Promise<ActionResult> {
-  await assertAdmin();
+  const user = await assertAdmin();
+  const scope = await getScope(user);
+
+  const { data: row } = await db
+    .from("damage_entries")
+    .select(
+      "product_id, pieces, value_paise, reason, entry_date, fy_start_year, products(name)",
+    )
+    .eq("id", id)
+    .single();
+
   const { error } = await db.from("damage_entries").delete().eq("id", id);
   if (error) return { ok: false, message: error.message };
+
+  const prodName =
+    ((row?.products as unknown as { name: string } | null)?.name as string) ??
+    `product #${row?.product_id ?? "?"}`;
+  await writeAudit({
+    entity: "damage",
+    action: "delete",
+    actor: user.username,
+    entityId: id,
+    depotId: scope.depotId,
+    fy: (row?.fy_start_year as number) ?? null,
+    summary: `Deleted ${String(row?.reason ?? "damage")} entry: ${formatQty(
+      (row?.pieces as number) ?? 0,
+    )} pcs ${prodName} · ${formatPaise((row?.value_paise as number) ?? 0)}`,
+    details: {
+      entry_date: row?.entry_date ?? null,
+      product: prodName,
+      pieces: row?.pieces ?? null,
+      value_paise: row?.value_paise ?? null,
+      reason: row?.reason ?? null,
+    },
+  });
+
   revalidatePath("/damage");
   revalidatePath("/products");
   return { ok: true, message: "Entry deleted and stock put back." };
@@ -256,23 +402,82 @@ export async function saveCorrectionAction(payload: {
 
   if (error) return { ok: false, message: error.message };
 
+  const pairId = data as number;
+
+  // ── audit: which products moved, and which way ─────────────────────────
+  const named = await annotateLines(payload.lines);
+  await writeAudit({
+    entity: "correction",
+    action: payload.pairId ? "update" : "create",
+    actor: user.username,
+    entityId: pairId,
+    depotId: scope.depotId,
+    summary: `Stock correction on ${payload.correct_date}: ${named
+      .map((l) => `${l.product} ${l.pieces > 0 ? "+" : ""}${l.pieces}`)
+      .join(", ")}`,
+    details: {
+      correct_date: payload.correct_date,
+      note: payload.note,
+      lines: named,
+    },
+  });
+
   revalidatePath("/damage");
   revalidatePath("/products");
   revalidatePath("/product-record");
   return {
     ok: true,
     message: payload.pairId ? "Correction updated." : "Stock corrected.",
-    id: data as number,
+    id: pairId,
   };
 }
 
 export async function deleteCorrectionAction(
   id: number,
 ): Promise<ActionResult> {
-  await assertAdmin();
-  // one correction is one row now, so the "pair" is just itself
+  const user = await assertAdmin();
+  const scope = await getScope(user);
+
+  // corrections are single rows now; a "pair" is two rows sharing pair_id
+  const { data: oldRows } = await db
+    .from("stock_corrections")
+    .select(
+      "id, product_id, pieces, correct_date, note, fy_start_year, products(name)",
+    )
+    .or(`id.eq.${id},pair_id.eq.${id}`);
+
   const { error } = await db.rpc("fn_delete_correction", { p_pair: id });
   if (error) return { ok: false, message: error.message };
+
+  const rows = (oldRows ?? []) as unknown as {
+    product_id: number;
+    pieces: number;
+    correct_date: string;
+    note: string | null;
+    fy_start_year: number;
+    products: { name: string }[] | null;
+  }[];
+  const named = await annotateLines(
+    rows.map((r) => ({ product_id: r.product_id, pieces: r.pieces })),
+  );
+
+  await writeAudit({
+    entity: "correction",
+    action: "delete",
+    actor: user.username,
+    entityId: id,
+    depotId: scope.depotId,
+    fy: rows[0]?.fy_start_year ?? null,
+    summary: `Deleted stock correction of ${rows[0]?.correct_date ?? "?"}: ${named
+      .map((l) => `${l.product} ${l.pieces > 0 ? "+" : ""}${l.pieces}`)
+      .join(", ")}`,
+    details: {
+      correct_date: rows[0]?.correct_date ?? null,
+      note: rows[0]?.note ?? null,
+      lines: named,
+    },
+  });
+
   revalidatePath("/damage");
   revalidatePath("/products");
   return {

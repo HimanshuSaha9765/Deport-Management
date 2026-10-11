@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
-import { Eye, Pencil, Plus, Search, Tags, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Search, Tags, Trash2, Printer } from "lucide-react";
 import {
   Banner,
   Card,
@@ -17,6 +17,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import PrintHeader, { type Company } from "@/components/PrintHeader";
 import { buildProductName } from "@/lib/product-name";
 import { formatPaise, formatQty } from "@/lib/money";
 import { BAND_STYLE } from "@/lib/qty";
@@ -55,17 +56,26 @@ export type Product = {
 
 type Category = { id: number; name: string };
 
+/** Active only / everything / only the ones switched off. */
+type Status = "active" | "all" | "inactive";
+
 export default function ProductsClient({
   role,
   products,
   categories,
   depotName,
+  fyLabel,
+  asOf,
+  company,
   stockValue,
 }: {
   role: "admin" | "manager";
   products: Product[];
   categories: Category[];
   depotName: string;
+  fyLabel: string;
+  asOf: string;
+  company: Company;
   stockValue: number;
 }) {
   const isAdmin = role === "admin";
@@ -75,7 +85,11 @@ export default function ProductsClient({
   const [showCats, setShowCats] = useState(false);
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("");
-  const [showInactive, setShowInactive] = useState(false);
+  // Replaces the old "Show inactive" tick. A tick that adds inactive products
+  // to a list that ALSO filters by "stocked at this depot" looked broken: an
+  // inactive product the depot never stocked stayed hidden no matter what.
+  // Three explicit states cannot be mistaken for anything.
+  const [status, setStatus] = useState<Status>("active");
   const [onlyStockedHere, setOnlyStockedHere] = useState(true);
   const [bandFilter, setBandFilter] = useState("");
 
@@ -96,7 +110,13 @@ export default function ProductsClient({
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products
-      .filter((p) => (showInactive ? true : p.isActive))
+      .filter((p) =>
+        status === "all"
+          ? true
+          : status === "inactive"
+            ? !p.isActive
+            : p.isActive,
+      )
       .filter((p) => (catFilter ? String(p.categoryId) === catFilter : true))
       .filter((p) => (onlyStockedHere ? p.stockedHere : true))
       .filter((p) => (bandFilter ? p.band === bandFilter : true))
@@ -111,7 +131,7 @@ export default function ProductsClient({
     products,
     search,
     catFilter,
-    showInactive,
+    status,
     onlyStockedHere,
     bandFilter,
     catName,
@@ -122,6 +142,32 @@ export default function ProductsClient({
   const lowCount = lowItems.length;
   const lowPieces = lowItems.reduce((s2, p) => s2 + p.stock, 0);
 
+  /* print totals describe exactly the rows being printed */
+  const printPieces = rows.reduce(
+    (s2, p) => s2 + (p.stockedHere ? p.stock : 0),
+    0,
+  );
+  const printValue = rows.reduce(
+    (s2, p) => s2 + (p.stockedHere ? p.stock * (p.avgBuy ?? 0) : 0),
+    0,
+  );
+
+  const statusLabel =
+    status === "active"
+      ? "Active only"
+      : status === "inactive"
+        ? "Inactive only"
+        : "Active + inactive";
+  const filterDesc = [
+    statusLabel,
+    catFilter ? (catName[Number(catFilter)] ?? "category") : null,
+    bandFilter ? `${bandFilter} stock` : null,
+    onlyStockedHere ? "stocked at this depot" : "all depots' movement history",
+    search.trim() ? `search “${search.trim()}”` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -131,6 +177,11 @@ export default function ProductsClient({
         <button onClick={() => setShowCats(true)} className={btnGhostCls}>
           <span className="inline-flex items-center gap-1.5">
             <Tags size={13} /> Categories
+          </span>
+        </button>
+        <button onClick={() => window.print()} className={btnGhostCls}>
+          <span className="inline-flex items-center gap-1.5">
+            <Printer size={13} /> Save as PDF
           </span>
         </button>
         <button onClick={() => setEditing("new")} className={btnCls}>
@@ -200,14 +251,16 @@ export default function ProductsClient({
           />
           Stocked at this depot
         </label>
-        <label className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-          <input
-            type="checkbox"
-            checked={showInactive}
-            onChange={(e) => setShowInactive(e.target.checked)}
-          />
-          Show inactive
-        </label>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as Status)}
+          className={inputCls + " w-auto"}
+          title="Active only hides products switched off; Inactive only shows just those"
+        >
+          <option value="active">Active only</option>
+          <option value="all">Active + inactive</option>
+          <option value="inactive">Inactive only</option>
+        </select>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
@@ -359,6 +412,94 @@ export default function ProductsClient({
           pending={pending}
         />
       )}
+
+      {/* ── PDF, exactly as filtered ─────────────────────────────────── */}
+      <div className="print-area hidden">
+        <PrintHeader company={company} />
+        <div className="mb-2 flex justify-between border-y border-black py-1.5 text-[12px]">
+          <div>
+            <strong>Products</strong> · {depotName} · FY {fyLabel} · stock as at{" "}
+            {asOf}
+          </div>
+          <div>{filterDesc}</div>
+        </div>
+        <table className="w-full border-collapse text-[11px]">
+          <thead>
+            <tr>
+              {[
+                "Sr",
+                "Product",
+                "Category",
+                "Packing",
+                "Stock",
+                "Level",
+                "Avg buy",
+                "Avg sell",
+              ].map((h) => (
+                <th
+                  key={h}
+                  className="border border-black px-1.5 py-1 text-left font-semibold"
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((p, i) => (
+              <tr key={`pp${p.id}`}>
+                <td className="border border-black px-1.5 py-1 text-right">
+                  {i + 1}
+                </td>
+                <td className="border border-black px-1.5 py-1">
+                  {buildProductName(toAttrs(p))}
+                  {!p.isActive ? " (inactive)" : ""}
+                </td>
+                <td className="border border-black px-1.5 py-1">
+                  {catName[p.categoryId]}
+                </td>
+                <td className="border border-black px-1.5 py-1">
+                  {p.packings.length
+                    ? p.packings.map((n) => `${n}/box`).join(", ")
+                    : "—"}
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right">
+                  {p.stockedHere ? formatQty(p.stock) : "—"}
+                </td>
+                <td className="border border-black px-1.5 py-1">
+                  {!p.stockedHere
+                    ? "not stocked here"
+                    : p.band
+                      ? BAND_STYLE[p.band].label
+                      : "levels not set"}
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right">
+                  {p.avgBuy ? formatPaise(p.avgBuy) : "—"}
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right">
+                  {p.avgSell ? formatPaise(p.avgSell) : "—"}
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <td
+                colSpan={4}
+                className="border border-black px-1.5 py-1 text-right font-bold"
+              >
+                Total — {rows.length} product{rows.length === 1 ? "" : "s"}
+              </td>
+              <td className="border border-black px-1.5 py-1 text-right font-bold">
+                {formatQty(printPieces)}
+              </td>
+              <td className="border border-black px-1.5 py-1" />
+              <td className="border border-black px-1.5 py-1 text-right font-bold">
+                {formatPaise(printValue)}
+              </td>
+              <td className="border border-black px-1.5 py-1" />
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

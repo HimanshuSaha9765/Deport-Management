@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
 import { getScope } from "@/lib/scope";
+import { getCompany } from "@/lib/company";
 import { makeFY } from "@/lib/fy";
 import ProductsClient from "./ProductsClient";
 import { todayIST } from "@/lib/date";
@@ -22,6 +23,7 @@ export default async function ProductsPage() {
     { data: categories },
     { data: stock },
     { data: prices },
+    company,
   ] = await Promise.all([
     db
       .from("products")
@@ -39,6 +41,7 @@ export default async function ProductsPage() {
       .from("v_product_prices")
       .select("product_id, avg_buy_paise, avg_sell_paise")
       .eq("depot_id", scope.depotId),
+    getCompany(scope.depotId),
   ]);
 
   const stockBy: Record<number, number> = {};
@@ -82,7 +85,10 @@ export default async function ProductsPage() {
   return (
     <ProductsClient
       role={user.role}
-      depotName={`${scope.depotName} · stock as at ${asOf}`}
+      depotName={scope.depotName}
+      fyLabel={`${scope.fy}-${String(scope.fy + 1).slice(2)}`}
+      asOf={asOf}
+      company={company}
       stockValue={stockValue}
       categories={categories ?? []}
       products={(products ?? []).map((p) => ({

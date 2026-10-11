@@ -1,26 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { heartbeatAction } from "@/app/(app)/scope-actions";
+import { idleSignOutAction } from "@/app/login/actions";
 
 /**
- * Signs the user out after a stretch of doing nothing, and again if the tab
- * was closed or the machine slept while the session was still open.
+ * Signs the user out after a stretch of doing nothing.
  *
- * Two separate guards, because they catch different mistakes:
+ * THREE layers, because each catches a different mistake:
  *
- *  1. A live timer, reset by any real activity. If nothing happens for the
- *     full window, we sign out. A warning appears in the last minute so a
- *     half-typed bill is never lost without a chance to carry on.
+ *  1. A live countdown, reset by real activity, with a visible warning in
+ *     the last minute so a half-typed bill is never lost without a chance
+ *     to carry on.
  *
- *  2. A "last seen" stamp in localStorage, refreshed on every tick. When the
- *     tab is reopened — or the laptop wakes — we compare that stamp against
- *     the clock. If more time has passed than the window allows, the session
- *     is already stale and we sign out before anything renders. This is what
- *     covers the closed-tab case, where no timer was ever running.
+ *  2. A server round-trip at the end (idleSignOutAction) that DESTROYS the
+ *     session — the old code only navigated to /login, leaving the cookie
+ *     alive, so the "locked" app was one back-button press away.
+ *
+ *  3. A "last seen" stamp in localStorage for the closed-tab / slept-laptop
+ *     case: if this page was dead for longer than the window allows, sign
+ *     out the moment it wakes. The stamp is written on ACTIVITY ONLY — the
+ *     old code also refreshed it every second from the countdown tick, which
+ *     made "last seen" meaningless and let a stale page vouch for itself.
+ *
+ *  The server has the final word regardless: lib/auth.ts compares the
+ *  user's last_seen_at against the idle setting on every request, so no
+ *  browser trick can keep a dead session walking around.
  *
  * Both roles are treated the same. Nobody gets to leave the till unlocked.
  */
 const STAMP = "dm_last_seen";
+/** How often real activity may ping the server, in ms. */
+const PING_EVERY_MS = 45_000;
 
 export default function IdleLogout({
   minutes,
@@ -32,25 +43,52 @@ export default function IdleLogout({
   const limitMs = minutes * 60_000;
   const [left, setLeft] = useState<number | null>(null);
   const deadline = useRef(Date.now() + limitMs);
+  const lastPing = useRef(0);
+  const signingOut = useRef(false);
 
   useEffect(() => {
-    function signOut() {
-      localStorage.removeItem(STAMP);
-      // a full navigation, so every cached server component is dropped
+    async function signOut() {
+      if (signingOut.current) return;
+      signingOut.current = true;
+      try {
+        localStorage.removeItem(STAMP);
+      } catch {
+        /* private mode — the navigation below still happens */
+      }
+      try {
+        // ends the real session, writes the audit row
+        await idleSignOutAction();
+      } catch {
+        // network dead or session already gone — still leave the page
+      }
       window.location.href = "/login?reason=idle";
     }
 
-    // guard 2 — was this tab away for longer than the window?
-    const seen = Number(localStorage.getItem(STAMP) || 0);
-    if (seen && Date.now() - seen > limitMs) {
-      signOut();
-      return;
+    // guard 3 — was this tab away (or the machine asleep) for too long?
+    try {
+      const seen = Number(localStorage.getItem(STAMP) || 0);
+      if (seen && Date.now() - seen > limitMs) {
+        signOut();
+        return;
+      }
+    } catch {
+      /* no localStorage — the server gate still applies */
     }
 
     function bump() {
       deadline.current = Date.now() + limitMs;
-      localStorage.setItem(STAMP, String(Date.now()));
+      try {
+        localStorage.setItem(STAMP, String(Date.now()));
+      } catch {
+        /* ignore */
+      }
       setLeft(null);
+      // tell the server about genuine activity, at most every 45s
+      const now = Date.now();
+      if (now - lastPing.current > PING_EVERY_MS) {
+        lastPing.current = now;
+        heartbeatAction().catch(() => {});
+      }
     }
 
     bump();
@@ -67,11 +105,16 @@ export default function IdleLogout({
 
     function onVisible() {
       if (document.visibilityState === "visible") {
-        const last = Number(localStorage.getItem(STAMP) || 0);
-        if (last && Date.now() - last > limitMs) signOut();
-        else bump();
-      } else {
-        localStorage.setItem(STAMP, String(Date.now()));
+        try {
+          const last = Number(localStorage.getItem(STAMP) || 0);
+          if (last && Date.now() - last > limitMs) {
+            signOut();
+            return;
+          }
+        } catch {
+          /* ignore */
+        }
+        bump();
       }
     }
     document.addEventListener("visibilitychange", onVisible);
@@ -83,9 +126,8 @@ export default function IdleLogout({
         signOut();
       } else if (remaining <= warnSeconds * 1000) {
         setLeft(Math.ceil(remaining / 1000));
-      } else {
-        localStorage.setItem(STAMP, String(Date.now()));
       }
+      // NB: no stamp writes here — the stamp means "a human did something"
     }, 1000);
 
     return () => {
@@ -98,12 +140,21 @@ export default function IdleLogout({
   if (left === null) return null;
 
   return (
-    <div className="no-print fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-warn bg-warn-soft px-4 py-2.5 text-[13px] shadow-lg">
-      <strong>Signing you out in {left}s.</strong>{" "}
+    <div
+      role="alert"
+      className="no-print fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-warn bg-warn-soft px-4 py-2.5 text-[13px] shadow-lg"
+    >
+      <strong>You have been idle — signing out in {left}s.</strong>{" "}
       <button
         onClick={() => {
           deadline.current = Date.now() + limitMs;
-          localStorage.setItem(STAMP, String(Date.now()));
+          try {
+            localStorage.setItem(STAMP, String(Date.now()));
+          } catch {
+            /* ignore */
+          }
+          lastPing.current = 0;
+          heartbeatAction().catch(() => {});
           setLeft(null);
         }}
         className="underline underline-offset-2"

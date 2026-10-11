@@ -95,9 +95,16 @@ export default function ProductHistory({
   const shown = useMemo(() => {
     const list =
       source === "all" ? rows : rows.filter((r) => r.source === source);
-    // the running stock is only meaningful oldest-first, so it is computed on
-    // the server in that order and merely displayed in whichever order suits
-    return newestFirst ? [...list].reverse() : list;
+    // the running stock is only meaningful oldest-first, so the server computes
+    // it in entry order (date asc, then the order movements were entered).
+    // Display is a separate question — but a day's entries must ALWAYS read in
+    // entry order. `[...list].reverse()` used to flip within the day too, so
+    // an incoming saved after an outgoing appeared ABOVE it with a running
+    // stock figure that made the day read backwards (request 17, item 3).
+    if (!newestFirst) return list; // already entry order from the server
+    return [...list].sort((a, b) =>
+      a.date === b.date ? a.id - b.id : a.date < b.date ? 1 : -1,
+    );
   }, [rows, source, newestFirst]);
 
   function apply() {

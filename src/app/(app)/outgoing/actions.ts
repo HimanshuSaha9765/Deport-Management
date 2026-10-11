@@ -9,6 +9,8 @@ import {
   requireUser,
 } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
+import { annotateLines, writeAudit } from "@/lib/audit";
+import { formatPaise } from "@/lib/money";
 import type { ActionResult } from "@/components/ui";
 
 export type SaleLinePayload = {
@@ -79,6 +81,46 @@ export async function saveSalesBillAction(
       return { ok: false, message: error.message };
     }
 
+    const billId = Number(data);
+
+    // ── audit: the whole bill, every line, with product names ─────────────
+    const [{ data: saved }, { data: cust }] = await Promise.all([
+      db
+        .from("sales_bills")
+        .select("bill_no, bill_date, gross_paise, due_paise, fy_start_year")
+        .eq("id", billId)
+        .single(),
+      db
+        .from("customers")
+        .select("name")
+        .eq("id", payload.customer_id)
+        .single(),
+    ]);
+    const custName =
+      (cust?.name as string) ?? `customer #${payload.customer_id}`;
+    await writeAudit({
+      entity: "sales_bill",
+      action: payload.id ? "update" : "create",
+      actor: user.username,
+      entityId: billId,
+      depotId: scope.depotId,
+      fy: (saved?.fy_start_year as number) ?? null,
+      summary: `${payload.id ? "Updated" : "Created"} bill ${payload.bill_no.trim()} · ${custName} · ${formatPaise(
+        (saved?.gross_paise as number) ?? 0,
+      )} · ${lines.length} item${lines.length === 1 ? "" : "s"}`,
+      details: {
+        bill: {
+          bill_no: payload.bill_no.trim(),
+          bill_date: payload.bill_date,
+          customer: custName,
+          gross_paise: saved?.gross_paise ?? null,
+          due_paise: saved?.due_paise ?? null,
+          note: payload.note,
+        },
+        lines: await annotateLines(lines),
+      },
+    });
+
     revalidatePath("/outgoing");
     revalidatePath("/customers");
     revalidatePath("/products");
@@ -102,7 +144,9 @@ export async function deleteSalesBillAction(id: number): Promise<ActionResult> {
 
     const { data: bill } = await db
       .from("sales_bills")
-      .select("id, depot_id, bill_no, paid_paise")
+      .select(
+        "id, depot_id, bill_no, paid_paise, gross_paise, fy_start_year, customer_id, customers(name)",
+      )
       .eq("id", id)
       .single();
     if (!bill || bill.depot_id !== scope.depotId)

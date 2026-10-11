@@ -76,7 +76,15 @@ export default function ProductLedger({
           : 1;
     switch (sort) {
       case "latest":
-        return list.sort((a, b) => byDate(b, a));
+        // days newest first, but WITHIN a day keep entry order — flipping it
+        // made the same-day running stock read backwards
+        return list.sort((a, b) =>
+          a.move_date === b.move_date
+            ? a.move_id - b.move_id
+            : a.move_date < b.move_date
+              ? 1
+              : -1,
+        );
       case "highPieces":
         return list.sort((a, b) => Math.abs(b.pieces) - Math.abs(a.pieces));
       case "lowPieces":
