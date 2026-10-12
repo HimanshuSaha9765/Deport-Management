@@ -8,21 +8,20 @@ export type SearchOption = { value: string; label: string };
 /**
  * A dropdown that behaves like the old <select> FIRST and a search box SECOND.
  *
- *   • Click / tap / focus  -> the FULL list opens immediately, alphabetical,
- *     current choice highlighted — exactly like the select it replaced.
- *   • Typing narrows: words that START with what you typed come first, then
- *     words that contain it anywhere ("sin" finds Sintex AND Piping sin...).
- *   • Pressing the SAME letter again cycles that letter's matches one by
- *     one (t, t, t → Taroon, Titan, Trident…) — native type-ahead.
- *   • Keyboard, fast path: type a letter or two → Tab takes the highlighted
- *     match AND jumps to the next field. Arrows walk one by one and cycle;
- *     Enter picks and stays; Alt+↓ opens; Home/End jump; PgUp/PgDn page;
- *     Esc closes without changing.
- *   • Mouse unchanged: click to open, click to pick.
- *   • The box keeps showing the chosen name — it never goes blank on you.
- *   • The list is drawn on top of everything (portal), so table scroll bars
- *     can never cut it off.
- *   • Same value/onChange contract as a select — callers keep their handlers.
+ *   • Click / tap  -> the FULL list opens immediately, alphabetical, current
+ *     choice highlighted. Nothing hidden behind typing.
+ *   • Typing narrows: STARTS-with matches first, then contains-anywhere
+ *     ("sin" finds Sintex AND Piping sin...). Same letter pressed again
+ *     cycles that letter's matches one by one (t, t, t → …, wrapping).
+ *   • Keyboard: type + Tab = take the match and jump to the next field;
+ *     Enter picks and stays; ↓/↑ walk and cycle; Alt+↓ opens/closes;
+ *     Home/End/PgUp/PgDn jump; Esc closes. Tabbing THROUGH a field no
+ *     longer pops its list open — lists open on purpose, not on focus.
+ *   • The list FOLLOWS its field: scrolling the page/table re-anchors it
+ *     under the input instead of leaving it floating or cutting it off.
+ *   • Re-opening is unconditional — click always recomputes position and
+ *     shows the list, so the picker cannot get into a "dead" state.
+ *   • Mouse unchanged; same value/onChange contract as a select.
  */
 export default function SearchableSelect({
   value,
@@ -78,6 +77,7 @@ export default function SearchableSelect({
     return [...starts, ...rest];
   }, [sorted, query]);
 
+  /** Re-anchor the list under the input. Safe to call any time. */
   function place() {
     const el = inputRef.current;
     if (!el) return;
@@ -109,8 +109,13 @@ export default function SearchableSelect({
     );
     setOpen(true);
     // the current name stays visible but pre-selected, so the first letter
-    // typed replaces it (like a native select's type-ahead)
-    requestAnimationFrame(() => inputRef.current?.select());
+    // typed replaces it (like a native select's type-ahead). Guarded: only
+    // select if this input really is the focused element right now.
+    requestAnimationFrame(() => {
+      if (inputRef.current && inputRef.current === document.activeElement) {
+        inputRef.current.select();
+      }
+    });
   }
 
   // click anywhere outside (box OR list) closes
@@ -125,18 +130,22 @@ export default function SearchableSelect({
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  // page/table scroll or window resize closes — like a native dropdown
+  // the list FOLLOWS its field: any page/table scroll re-anchors it instead
+  // of closing it (scrolling the list's own box is exempt)
   useEffect(() => {
     if (!open) return;
     function onScroll(e: Event) {
-      if (listRef.current && e.target === listRef.current) return; // scrolling the list itself
-      close();
+      if (listRef.current && e.target === listRef.current) return;
+      place();
+    }
+    function onResize() {
+      place();
     }
     document.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
 
@@ -190,11 +199,22 @@ export default function SearchableSelect({
         // the chosen name NEVER disappears — typing only temporarily replaces it
         value={query !== "" ? query : (selected?.label ?? "")}
         placeholder={placeholder}
+        // focus alone does NOT open the list any more — Tabbing through a
+        // bill must not pop lists open at every field. Opening happens on
+        // click, Alt+↓, ArrowDown, or typing.
         onFocus={() => {
-          if (!open) openList();
+          requestAnimationFrame(() => {
+            if (
+              inputRef.current &&
+              inputRef.current === document.activeElement
+            ) {
+              inputRef.current.select();
+            }
+          });
         }}
+        // ALWAYS (re)opens and re-anchors — never a dead state
         onMouseDown={() => {
-          if (!open) openList();
+          openList();
         }}
         onChange={(e) => {
           const v = e.target.value;
@@ -253,12 +273,13 @@ export default function SearchableSelect({
             setHi((h) => Math.max(h - 10, 0));
           } else if (e.key === "Enter") {
             if (open && filtered[hi]) {
-              e.preventDefault();
+              e.preventDefault(); // never submit the surrounding form
               pick(filtered[hi]);
             }
           } else if (e.key === "Tab") {
             // Tab = take the highlighted match AND move to the next field —
-            // the fastest entry move: type "sin", press Tab, done.
+            // the fastest entry move: type "sin", press Tab, done. If the
+            // list was never opened (plain Tab-through), nothing happens.
             if (open && filtered.length > 0 && filtered[hi]) {
               pickAndTab(filtered[hi]);
               // no preventDefault: focus jumps to the next field as usual
