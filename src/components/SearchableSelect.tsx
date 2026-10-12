@@ -59,9 +59,11 @@ export default function SearchableSelect({
   const [hi, setHi] = useState(0);
   const [rect, setRect] = useState<{
     top: number;
+    bottom: number;
     left: number;
     width: number;
     above: boolean;
+    maxH: number;
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -106,11 +108,16 @@ export default function SearchableSelect({
     if (!el) return;
     const r = el.getBoundingClientRect();
     const below = window.innerHeight - r.bottom;
+    const above = !(below > 240);
     setRect({
-      top: below > 240 ? r.bottom + 3 : -1, // -1 = open upwards
+      // real anchors for BOTH directions (the old placeholder -1 made an
+      // upward list render fully off-screen — the "line 4 onwards" bug)
+      top: above ? 0 : r.bottom + 3,
+      bottom: above ? window.innerHeight - r.top + 3 : 0,
       left: r.left,
       width: Math.max(r.width, 220),
-      above: !(below > 240),
+      above,
+      maxH: Math.max(140, Math.min(320, (above ? r.top : below) - 12)),
     });
   }
 
@@ -236,7 +243,7 @@ export default function SearchableSelect({
     ? rect.above
       ? {
           position: "fixed",
-          bottom: window.innerHeight - rect.top + 3,
+          bottom: rect.bottom,
           left: listLeft,
           width: listWidth,
         }
@@ -321,7 +328,8 @@ export default function SearchableSelect({
             )}
             <ul
               ref={listRef}
-              className={`max-h-[min(320px,45vh)] overflow-auto rounded-md border border-border bg-surface py-1 shadow-lg ${
+              style={{ maxHeight: rect.maxH }}
+              className={`overflow-auto rounded-md border border-border bg-surface py-1 shadow-lg ${
                 noMatch ? "rounded-t-none" : ""
               }`}
             >
