@@ -297,8 +297,10 @@ export async function saveSettingsAction(
       throw new Error("Credit days must be a whole number.");
     if (!(roundoffRupees >= 0))
       throw new Error("Round-off limit must be zero or more.");
-    if (!Number.isInteger(idleMinutes) || idleMinutes < 1 || idleMinutes > 480)
-      throw new Error("Idle sign-out must be between 1 and 480 minutes.");
+    if (!Number.isInteger(idleMinutes) || idleMinutes < 1 || idleMinutes > 720)
+      throw new Error(
+        "Idle sign-out must be between 1 and 720 minutes (12 hours).",
+      );
 
     const { error } = await db
       .from("settings")

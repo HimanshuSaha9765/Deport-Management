@@ -658,13 +658,13 @@ function GeneralTab({
             className={input}
           />
         </Field>
-        <Field label="Sign out automatically after this many idle minutes">
+        <Field label="Sign out automatically after this many idle minutes (720 = 12 hours)">
           <input
             name="idle_logout_minutes"
             type="number"
             min={1}
-            max={480}
-            defaultValue={settings?.idle_logout_minutes ?? 30}
+            max={720}
+            defaultValue={settings?.idle_logout_minutes ?? 720}
             className={input}
           />
         </Field>

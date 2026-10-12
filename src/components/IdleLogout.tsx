@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { heartbeatAction } from "@/app/(app)/scope-actions";
 import { idleSignOutAction } from "@/app/login/actions";
 import {
   readIdleStamp,
@@ -10,35 +9,36 @@ import {
 } from "@/lib/idle-stamp";
 
 /**
- * Signs the user out after a stretch of doing nothing.
+ * Signs the user out after the configured idle window (12 hours by default,
+ * Settings → idle minutes).
  *
- * THREE layers, because each catches a different mistake:
+ * THREE layers, and NONE of them talk to the server while you work:
  *
  *  1. A live countdown, reset by real activity, with a visible warning in
  *     the last minute so a half-typed bill is never lost without a chance
- *     to carry on.
+ *     to carry on. The ticking is pure browser work — zero requests.
  *
- *  2. A server round-trip at the end (idleSignOutAction) that DESTROYS the
- *     session — the old code only navigated to /login, leaving the cookie
- *     alive, so the "locked" app was one back-button press away. The call
- *     is raced against a short timeout so a dead network can never leave
- *     the page hanging: the navigation to /login always happens.
+ *  2. A server round-trip at the END (idleSignOutAction) that destroys the
+ *     real session, raced against a short timeout so a dead network can
+ *     never leave the page hanging before it navigates to /login.
  *
  *  3. A "last seen" stamp in localStorage for the closed-tab / slept-laptop
- *     case: if this page was dead for longer than the window allows, sign
- *     out the moment it wakes. The stamp is written on ACTIVITY ONLY, and
- *     it is CLEARED BY THE LOGIN PAGE — it describes the previous session
- *     and must never be allowed to judge a fresh login.
+ *     case: if this page was dead longer than the window allows, sign out
+ *     the moment it wakes. The login page clears it, so a fresh login is
+ *     never judged by a previous session.
  *
- *  The server has the final word regardless: lib/auth.ts compares the
- *  user's last_seen_at against the idle setting on every request, so no
- *  browser trick can keep a dead session walking around.
+ * There is deliberately NO heartbeat. Pinging the server every few seconds
+ * or minutes to say "still open" fired thousands of requests a day against
+ * the free plan's log quota, and with a 12-hour window it is pointless —
+ * the server's own idle gate (app_users.last_seen_at vs the setting) is
+ * kept fresh by the page loads and saves that real work naturally makes.
+ * Someone parked on one screen for the whole window is signed out on their
+ * NEXT action, which is exactly what "idle for 12 hours" should mean.
  *
- * Both roles are treated the same. Nobody gets to leave the till unlocked.
+ * The server has the final word regardless: lib/auth.ts checks it on every
+ * request, so no browser trick can keep a dead session walking around.
  */
 
-/** How often real activity may ping the server, in ms. */
-const PING_EVERY_MS = 45_000;
 /** Never wait longer than this for the sign-out round-trip. */
 const SIGNOUT_TIMEOUT_MS = 3_000;
 
@@ -52,7 +52,6 @@ export default function IdleLogout({
   const limitMs = minutes * 60_000;
   const [left, setLeft] = useState<number | null>(null);
   const deadline = useRef(Date.now() + limitMs);
-  const lastPing = useRef(0);
   const signingOut = useRef(false);
 
   useEffect(() => {
@@ -86,16 +85,11 @@ export default function IdleLogout({
       deadline.current = Date.now() + limitMs;
       writeIdleStamp();
       setLeft(null);
-      // tell the server about genuine activity, at most every 45s
-      const now = Date.now();
-      if (now - lastPing.current > PING_EVERY_MS) {
-        lastPing.current = now;
-        heartbeatAction().catch(() => {});
-      }
     }
 
     bump();
 
+    const onActivity = () => bump();
     const events = [
       "mousedown",
       "keydown",
@@ -104,7 +98,9 @@ export default function IdleLogout({
       "scroll",
       "focus",
     ];
-    events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
+    events.forEach((e) =>
+      window.addEventListener(e, onActivity, { passive: true }),
+    );
 
     function onVisible() {
       if (document.visibilityState === "visible") {
@@ -118,7 +114,7 @@ export default function IdleLogout({
     }
     document.addEventListener("visibilitychange", onVisible);
 
-    // guard 1 — the live countdown
+    // guard 1 — the live countdown (client-only; no requests)
     const tick = setInterval(() => {
       const remaining = deadline.current - Date.now();
       if (remaining <= 0) {
@@ -130,7 +126,7 @@ export default function IdleLogout({
     }, 1000);
 
     return () => {
-      events.forEach((e) => window.removeEventListener(e, bump));
+      events.forEach((e) => window.removeEventListener(e, onActivity));
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(tick);
     };
@@ -148,8 +144,6 @@ export default function IdleLogout({
         onClick={() => {
           deadline.current = Date.now() + limitMs;
           writeIdleStamp();
-          lastPing.current = 0;
-          heartbeatAction().catch(() => {});
           setLeft(null);
         }}
         className="underline underline-offset-2"

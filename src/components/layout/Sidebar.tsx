@@ -24,9 +24,7 @@ export default function Sidebar({ role, open, onClose }: Props) {
           DM
         </div>
         <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold leading-tight">
-            Depot Manager
-          </div>
+          <div className="truncate text-[13px] font-semibold leading-tight">Depot Manager</div>
           <div className="truncate text-[10px] uppercase tracking-wide text-ink-subtle">
             {role}
           </div>
@@ -50,14 +48,13 @@ export default function Sidebar({ role, open, onClose }: Props) {
             <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href);
+                  item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                 const Icon = item.icon;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch={false}
                       onClick={onClose}
                       className={[
                         "group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors",

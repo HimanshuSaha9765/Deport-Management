@@ -79,18 +79,37 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Cheap first: read the session out of the cookie WITHOUT the network.
+  // Wrapped, because a stale cookie whose refresh token was already
+  // destroyed server-side (old dev session, sign-out, idle kill) throws
+  // AuthApiError when auth-js tries to refresh it. That must read as
+  // "not signed in" — never as a crash or a scary stack trace.
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    user = data.session?.user ?? null;
+
+    // The access token lives about an hour. Only when it has actually gone
+    // past its expiry do we pay for a network call — which refreshes the
+    // cookies as a side effect, so the page render that follows is seamless.
+    // An expired-but-refreshable session must NOT bounce to /login; a dead
+    // one never reaches this branch and is handled below.
+    if (user && (data.session!.expires_at ?? 0) * 1000 <= Date.now()) {
+      const refreshed = await supabase.auth.getUser();
+      user = refreshed.data.user ?? null;
+    }
+  } catch {
+    // dead refresh token: auth-js has already dropped the cookie; we simply
+    // carry on as signed out and the redirect below does the rest
+    user = null;
+  }
 
   const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p));
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    // Remember where they were headed, so signing in lands them there rather
-    // than dumping them on the dashboard.
-    if (path !== "/") url.searchParams.set("next", path);
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

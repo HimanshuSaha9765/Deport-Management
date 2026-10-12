@@ -57,7 +57,7 @@ export default async function AppLayout({
       fys={[...years].sort((a, b) => b - a)}
       depotId={scope.depotId}
       fy={scope.fy}
-      idleMinutes={(settings?.idle_logout_minutes as number) ?? 30}
+      idleMinutes={(settings?.idle_logout_minutes as number) ?? 720}
       /* alerts deliberately omitted — the Topbar fetches it after paint */
       countAlerts={alertCountAction}
     >

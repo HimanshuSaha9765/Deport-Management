@@ -48,29 +48,27 @@ export default function Topbar({
   const [count, setCount] = useState(alerts ?? { total: 0, high: 0 });
   const path = usePathname();
 
-  // a bill falls overdue at midnight and a reminder comes due on the minute,
-  // so the badge re-counts on a gentle timer rather than only on navigation.
-  // One tiny RPC a minute is nothing; polling the whole list would not be.
+  // The badge re-counts when the page underneath changes — a navigation is
+  // exactly the moment something was paid, entered, returned or snoozed, so
+  // the count is fresh whenever anyone looks at it. There is deliberately NO
+  // timer: a once-a-minute poll fired ~1,400 server requests a day from a
+  // tab that was merely OPEN, which is real money against the free plan's
+  // log quota. An overdue bill flipping at midnight corrects itself at the
+  // first navigation of the morning.
   useEffect(() => {
     if (!countAlerts) return;
 
     let alive = true;
-    const tick = () =>
-      countAlerts()
-        .then((c) => {
-          if (alive) setCount(c);
-        })
-        .catch(() => {
-          /* a failed count must never break the shell */
-        });
+    countAlerts()
+      .then((c) => {
+        if (alive) setCount(c);
+      })
+      .catch(() => {
+        /* a failed count must never break the shell */
+      });
 
-    tick();
-    const id = setInterval(tick, 60_000);
-    // and immediately after any navigation, since something was probably just
-    // paid, entered or snoozed
     return () => {
       alive = false;
-      clearInterval(id);
     };
   }, [countAlerts, path]);
 
@@ -114,6 +112,7 @@ export default function Topbar({
       <div className="ml-auto flex items-center gap-1.5">
         <Link
           href="/notifications"
+          prefetch={false}
           className="relative rounded p-1.5 text-ink-muted hover:bg-bg"
           aria-label={
             count.total === 0
