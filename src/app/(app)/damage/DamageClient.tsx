@@ -14,6 +14,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import SearchableSelect from "@/components/SearchableSelect";
 import { formatPaise } from "@/lib/money";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import {
@@ -249,36 +250,35 @@ export default function DamageClient({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Category" hint="narrows the product list">
-              <select
+              <SearchableSelect
                 value={dCat}
-                onChange={(e) => {
-                  setDCat(e.target.value);
+                onChange={(v) => {
+                  setDCat(v);
                   setFProduct(0);
                 }}
                 className={inputCls}
-              >
-                <option value="">All categories</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                placeholder="All categories"
+                options={[
+                  { value: "", label: "All categories" },
+                  ...categories.map((c) => ({ value: c, label: c })),
+                ]}
+              />
             </Field>
 
             <Field label="Product *">
-              <select
-                value={fProduct || ""}
-                onChange={(e) => setFProduct(Number(e.target.value))}
+              <SearchableSelect
+                value={fProduct ? String(fProduct) : ""}
+                onChange={(v) => setFProduct(Number(v))}
                 className={inputCls}
-              >
-                <option value="">Select…</option>
-                {damageProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                placeholder="Select…"
+                options={[
+                  { value: "", label: "Select…" },
+                  ...damageProducts.map((p) => ({
+                    value: String(p.id),
+                    label: p.name,
+                  })),
+                ]}
+              />
             </Field>
 
             <Field label="Date *">
@@ -415,36 +415,35 @@ export default function DamageClient({
                 </Field>
 
                 <Field label="Category" hint="narrows the product list">
-                  <select
+                  <SearchableSelect
                     value={cCat}
-                    onChange={(e) => {
-                      setCCat(e.target.value);
+                    onChange={(v) => {
+                      setCCat(v);
                       setCProduct(0);
                     }}
                     className={inputCls}
-                  >
-                    <option value="">All categories</option>
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="All categories"
+                    options={[
+                      { value: "", label: "All categories" },
+                      ...categories.map((c) => ({ value: c, label: c })),
+                    ]}
+                  />
                 </Field>
 
                 <Field label="Product *">
-                  <select
-                    value={cProduct || ""}
-                    onChange={(e) => setCProduct(Number(e.target.value))}
+                  <SearchableSelect
+                    value={cProduct ? String(cProduct) : ""}
+                    onChange={(v) => setCProduct(Number(v))}
                     className={`${inputCls} lg:col-span-2`}
-                  >
-                    <option value="">Select…</option>
-                    {correctionProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Select…"
+                    options={[
+                      { value: "", label: "Select…" },
+                      ...correctionProducts.map((p) => ({
+                        value: String(p.id),
+                        label: p.name,
+                      })),
+                    ]}
+                  />
                 </Field>
 
                 <Field label="In or out *">

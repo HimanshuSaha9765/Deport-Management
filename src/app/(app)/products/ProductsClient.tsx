@@ -109,24 +109,37 @@ export default function ProductsClient({
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products
-      .filter((p) =>
-        status === "all"
-          ? true
-          : status === "inactive"
-            ? !p.isActive
-            : p.isActive,
-      )
-      .filter((p) => (catFilter ? String(p.categoryId) === catFilter : true))
-      .filter((p) => (onlyStockedHere ? p.stockedHere : true))
-      .filter((p) => (bandFilter ? p.band === bandFilter : true))
-      .filter((p) =>
-        q
-          ? `${catName[p.categoryId] ?? ""} ${buildProductName(toAttrs(p))}`
-              .toLowerCase()
-              .includes(q)
-          : true,
-      );
+    return (
+      products
+        .filter((p) =>
+          status === "all"
+            ? true
+            : status === "inactive"
+              ? !p.isActive
+              : p.isActive,
+        )
+        .filter((p) => (catFilter ? String(p.categoryId) === catFilter : true))
+        .filter((p) => (onlyStockedHere ? p.stockedHere : true))
+        .filter((p) => (bandFilter ? p.band === bandFilter : true))
+        .filter((p) =>
+          q
+            ? `${catName[p.categoryId] ?? ""} ${buildProductName(toAttrs(p))}`
+                .toLowerCase()
+                .includes(q)
+            : true,
+        )
+        // default order: category, then product name, both alphabetical —
+        // the way a paper catalogue is read
+        .sort(
+          (a, b) =>
+            (catName[a.categoryId] ?? "").localeCompare(
+              catName[b.categoryId] ?? "",
+            ) ||
+            buildProductName(toAttrs(a)).localeCompare(
+              buildProductName(toAttrs(b)),
+            ),
+        )
+    );
   }, [
     products,
     search,

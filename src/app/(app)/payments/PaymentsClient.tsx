@@ -16,6 +16,7 @@ import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import { deletePaymentAction } from "./actions";
+import { todayIST } from "@/lib/date";
 
 type Payment = {
   id: number;
@@ -57,7 +58,7 @@ export default function PaymentsClient({
   payments: Payment[];
 }) {
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<Sort>("oldest");
+  const [sort, setSort] = useState<Sort>("latest");
   const [party, setParty] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -338,7 +339,7 @@ export default function PaymentsClient({
               : ` · ${fyLabel}`}
           </div>
           <div>
-            Date: <strong>{new Date().toISOString().slice(0, 10)}</strong>
+            Date: <strong>{todayIST()}</strong>
           </div>
         </div>
 

@@ -19,8 +19,10 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import SearchableSelect from "@/components/SearchableSelect";
 import { formatPaise, toPaise } from "@/lib/money";
 import { savePurchaseBillAction, stockAsOfAction } from "../actions";
+import { todayIST } from "@/lib/date";
 
 export type FormProduct = {
   id: number;
@@ -103,7 +105,7 @@ export default function IncomingForm({
   const [pending, start] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIST();
   const [supplierId, setSupplierId] = useState(
     String(existing?.supplierId ?? ""),
   );
@@ -367,33 +369,22 @@ export default function IncomingForm({
                 : "factory or outside supplier"
           }
         >
-          <select
+          <SearchableSelect
             value={supplierId}
-            onChange={(e) => setSupplierId(e.target.value)}
+            onChange={(v) => setSupplierId(v)}
             className={inputCls}
-          >
-            <option value="">Choose…</option>
-            {suppliers.filter((s) => s.kind === "own").length > 0 && (
-              <optgroup label="Own factory">
-                {suppliers
-                  .filter((s) => s.kind === "own")
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-              </optgroup>
-            )}
-            <optgroup label="Outside suppliers / transport">
-              {suppliers
+            placeholder="Choose…"
+            keepOrder
+            options={[
+              { value: "", label: "Choose…" },
+              ...suppliers
+                .filter((s) => s.kind === "own")
+                .map((s) => ({ value: String(s.id), label: s.name })),
+              ...suppliers
                 .filter((s) => s.kind !== "own")
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-            </optgroup>
-          </select>
+                .map((s) => ({ value: String(s.id), label: s.name })),
+            ]}
+          />
         </Field>
         <Field label="Supplier bill no.">
           <input
@@ -475,38 +466,40 @@ export default function IncomingForm({
                     )}
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
+                    <SearchableSelect
                       value={r.categoryId}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         patch(r.key, {
-                          categoryId: e.target.value,
+                          categoryId: v,
                           productId: "",
                           piecesPerBox: "",
                         })
                       }
                       className={inputCls}
-                    >
-                      <option value="">All</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="All"
+                      options={[
+                        { value: "", label: "All" },
+                        ...categories.map((c) => ({
+                          value: String(c.id),
+                          label: c.name,
+                        })),
+                      ]}
+                    />
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
+                    <SearchableSelect
                       value={r.productId}
-                      onChange={(e) => chooseProduct(r.key, e.target.value)}
+                      onChange={(v) => chooseProduct(r.key, v)}
                       className={inputCls}
-                    >
-                      <option value="">Choose product…</option>
-                      {inCat.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Choose product…"
+                      options={[
+                        { value: "", label: "Choose product…" },
+                        ...inCat.map((p) => ({
+                          value: String(p.id),
+                          label: p.label,
+                        })),
+                      ]}
+                    />
                     {prod && (
                       <div className="mt-0.5 text-[10px] text-ink-subtle">
                         stock on {stockDate}: {stockOf(prod.id)}

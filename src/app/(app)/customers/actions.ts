@@ -5,7 +5,7 @@ import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertDepotAccess, assertUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { toPaise, formatPaise } from "@/lib/money";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, auditBlock } from "@/lib/audit";
 import type { ActionResult } from "@/components/ui";
 
 function fail(e: unknown): ActionResult {
@@ -63,22 +63,28 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
       customerId = Number(created?.id ?? 0);
     }
 
-    await writeAudit({
-      entity: "customer",
-      action: id ? "update" : "create",
-      actor: user.username,
-      entityId: customerId,
-      depotId: scope.depotId,
-      summary: `${id ? "Updated" : "Created"} customer "${name}"${
-        row.opening_due ? ` · opening due ${formatPaise(row.opening_due)}` : ""
-      }${row.opening_advance ? ` · opening advance ${formatPaise(row.opening_advance)}` : ""}`,
-      details: {
-        name,
-        phone: row.phone,
-        credit_days: row.credit_days,
-        opening_due_paise: row.opening_due,
-        opening_advance_paise: row.opening_advance,
-      },
+    // the customer is already saved — an audit failure must not turn a
+    // successful save into an error message
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "customer",
+        action: id ? "update" : "create",
+        actor: user.username,
+        entityId: customerId,
+        depotId: scope.depotId,
+        summary: `${id ? "Updated" : "Created"} customer "${name}"${
+          row.opening_due
+            ? ` · opening due ${formatPaise(row.opening_due)}`
+            : ""
+        }${row.opening_advance ? ` · opening advance ${formatPaise(row.opening_advance)}` : ""}`,
+        details: {
+          name,
+          phone: row.phone,
+          credit_days: row.credit_days,
+          opening_due_paise: row.opening_due,
+          opening_advance_paise: row.opening_advance,
+        },
+      });
     });
 
     revalidatePath("/customers");
@@ -118,18 +124,21 @@ export async function deleteCustomerAction(
     const { error } = await db.from("customers").delete().eq("id", id);
     if (error) throw new Error(error.message);
 
-    await writeAudit({
-      entity: "customer",
-      action: "delete",
-      actor: user.username,
-      entityId: id,
-      summary: `Deleted customer "${(gone?.name as string) ?? id}"`,
-      details: {
-        name: gone?.name ?? null,
-        phone: gone?.phone ?? null,
-        opening_due_paise: gone?.opening_due ?? null,
-        opening_advance_paise: gone?.opening_advance ?? null,
-      },
+    // the customer is already deleted — an audit failure must not surface
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "customer",
+        action: "delete",
+        actor: user.username,
+        entityId: id,
+        summary: `Deleted customer "${(gone?.name as string) ?? id}"`,
+        details: {
+          name: gone?.name ?? null,
+          phone: gone?.phone ?? null,
+          opening_due_paise: gone?.opening_due ?? null,
+          opening_advance_paise: gone?.opening_advance ?? null,
+        },
+      });
     });
 
     revalidatePath("/customers");
@@ -159,13 +168,16 @@ export async function setCustomerActiveAction(
       .eq("id", cid);
     if (error) throw new Error(error.message);
 
-    await writeAudit({
-      entity: "customer",
-      action: "update",
-      actor: user.username,
-      entityId: cid,
-      summary: `Customer "${(row?.name as string) ?? cid}" marked ${active ? "active" : "inactive"}`,
-      details: { name: row?.name ?? null, is_active: active },
+    // the flag is already written — an audit failure must not surface
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "customer",
+        action: "update",
+        actor: user.username,
+        entityId: cid,
+        summary: `Customer "${(row?.name as string) ?? cid}" marked ${active ? "active" : "inactive"}`,
+        details: { name: row?.name ?? null, is_active: active },
+      });
     });
 
     revalidatePath("/customers");

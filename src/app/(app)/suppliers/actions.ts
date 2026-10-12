@@ -5,7 +5,7 @@ import { db } from "@/lib/supabase/admin";
 import { assertAdmin, assertDepotAccess, assertUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { toPaise, formatPaise } from "@/lib/money";
-import { writeAudit } from "@/lib/audit";
+import { writeAudit, auditBlock } from "@/lib/audit";
 import type { ActionResult } from "@/components/ui";
 
 function fail(e: unknown): ActionResult {
@@ -71,23 +71,27 @@ export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
       supplierId = Number(created?.id ?? 0);
     }
 
-    await writeAudit({
-      entity: "supplier",
-      action: id ? "update" : "create",
-      actor: user.username,
-      entityId: supplierId,
-      depotId: scope.depotId,
-      summary: `${id ? "Updated" : "Created"} ${kind === "own" ? "own firm" : "supplier/transport"} "${name}"${
-        row.opening_payable
-          ? ` · opening payable ${formatPaise(row.opening_payable)}`
-          : ""
-      }`,
-      details: {
-        name,
-        kind,
-        phone: row.phone,
-        opening_payable_paise: row.opening_payable,
-      },
+    // the supplier is already saved — an audit failure must not turn a
+    // successful save into an error message
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "supplier",
+        action: id ? "update" : "create",
+        actor: user.username,
+        entityId: supplierId,
+        depotId: scope.depotId,
+        summary: `${id ? "Updated" : "Created"} ${kind === "own" ? "own firm" : "supplier/transport"} "${name}"${
+          row.opening_payable
+            ? ` · opening payable ${formatPaise(row.opening_payable)}`
+            : ""
+        }`,
+        details: {
+          name,
+          kind,
+          phone: row.phone,
+          opening_payable_paise: row.opening_payable,
+        },
+      });
     });
 
     revalidatePath("/suppliers");
@@ -126,19 +130,22 @@ export async function deleteSupplierAction(
     const { error } = await db.from("suppliers").delete().eq("id", id);
     if (error) throw new Error(error.message);
 
-    await writeAudit({
-      entity: "supplier",
-      action: "delete",
-      actor: user.username,
-      entityId: id,
-      summary: `Deleted ${(gone?.kind as string) === "own" ? "own firm" : "supplier/transport"} "${
-        (gone?.name as string) ?? id
-      }"`,
-      details: {
-        name: gone?.name ?? null,
-        kind: gone?.kind ?? null,
-        phone: gone?.phone ?? null,
-      },
+    // the supplier is already deleted — an audit failure must not surface
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "supplier",
+        action: "delete",
+        actor: user.username,
+        entityId: id,
+        summary: `Deleted ${(gone?.kind as string) === "own" ? "own firm" : "supplier/transport"} "${
+          (gone?.name as string) ?? id
+        }"`,
+        details: {
+          name: gone?.name ?? null,
+          kind: gone?.kind ?? null,
+          phone: gone?.phone ?? null,
+        },
+      });
     });
 
     revalidatePath("/suppliers");
@@ -168,13 +175,16 @@ export async function setSupplierActiveAction(
       .eq("id", sid);
     if (error) throw new Error(error.message);
 
-    await writeAudit({
-      entity: "supplier",
-      action: "update",
-      actor: user.username,
-      entityId: sid,
-      summary: `Supplier "${(row?.name as string) ?? sid}" marked ${active ? "active" : "inactive"}`,
-      details: { name: row?.name ?? null, is_active: active },
+    // the flag is already written — an audit failure must not surface
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "supplier",
+        action: "update",
+        actor: user.username,
+        entityId: sid,
+        summary: `Supplier "${(row?.name as string) ?? sid}" marked ${active ? "active" : "inactive"}`,
+        details: { name: row?.name ?? null, is_active: active },
+      });
     });
 
     revalidatePath("/suppliers");

@@ -74,6 +74,7 @@ export default function ExpensesClient({
   company,
   categories,
   moneyInHand,
+  isCurrentFY,
   openingPaise,
   isAdmin,
   fyLabel,
@@ -83,6 +84,8 @@ export default function ExpensesClient({
   company: { name: string; address: string; show?: boolean };
   categories: Cat[];
   moneyInHand: number;
+  /** true = KPI is the live till balance; false = the (past) year's closing balance. */
+  isCurrentFY: boolean;
   /** Cash in hand at the start of the year. */
   openingPaise: number;
   isAdmin: boolean;
@@ -224,14 +227,27 @@ export default function ExpensesClient({
 
   function save() {
     start(async () => {
-      const res = await saveExpenseAction({
-        id: editId ?? undefined,
-        category_id: fCat,
-        paid_by: fPaidBy,
-        expense_date: fDate,
-        amount_paise: toPaise(fAmount || "0"),
-        note: fNote,
-      });
+      // a thrown action (network blip) must never look like "nothing
+      // happened" — the user would re-enter and double the expense
+      let res: ActionResult;
+      try {
+        res = await saveExpenseAction({
+          id: editId ?? undefined,
+          category_id: fCat,
+          paid_by: fPaidBy,
+          expense_date: fDate,
+          amount_paise: toPaise(fAmount || "0"),
+          note: fNote,
+        });
+      } catch (e) {
+        res = {
+          ok: false,
+          message:
+            e instanceof Error
+              ? e.message
+              : "Could not reach the server. Check your connection, then check the list before entering again.",
+        };
+      }
       setResult(res);
       if (res.ok) {
         setOpen(false);
@@ -306,17 +322,17 @@ export default function ExpensesClient({
               ]
             : []),
           {
-            label: "Money in hand",
+            label: isCurrentFY ? "Money in hand" : "FY closing cash",
             value: formatPaise(moneyInHand),
             tone: moneyInHand < 0 ? "text-neg" : "",
           },
-          {
-            label: "Money in hand",
-            value: formatPaise(moneyInHand),
-            tone: moneyInHand < 0 ? "text-neg" : "text-pos",
-          },
         ]}
       />
+      <p className="text-[11px] text-ink-subtle">
+        {isCurrentFY
+          ? "Money in hand is the live till balance right now — the same number the dashboard shows. Switching years and coming back cannot change it. Owner-paid spending does not move it."
+          : `${fyLabel} is over — this is the till balance at its close, not today's cash. Owner-paid spending does not move it.`}
+      </p>
 
       {moneyInHand < 0 && (
         <div className="rounded-lg border border-border bg-warn-soft px-3 py-2 text-[12px] text-warn">

@@ -9,7 +9,7 @@ import {
   requireUser,
 } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
-import { annotateLines, writeAudit } from "@/lib/audit";
+import { annotateLines, writeAudit, auditBlock } from "@/lib/audit";
 import { formatPaise } from "@/lib/money";
 import type { ActionResult } from "@/components/ui";
 
@@ -88,43 +88,48 @@ export async function savePurchaseBillAction(
     const billId = Number(data);
 
     // ── audit: the whole purchase bill, every line, with product names ────
-    const [{ data: sup }, { data: saved }] = await Promise.all([
-      db
-        .from("suppliers")
-        .select("name")
-        .eq("id", payload.supplier_id)
-        .single(),
-      db
-        .from("purchase_bills")
-        .select("arrival_date, fy_start_year")
-        .eq("id", billId)
-        .single(),
-    ]);
-    const supName = (sup?.name as string) ?? `supplier #${payload.supplier_id}`;
-    const total = lines.reduce((s, l) => s + l.amount_paise, 0);
-    await writeAudit({
-      entity: "purchase_bill",
-      action: payload.id ? "update" : "create",
-      actor: user.username,
-      entityId: billId,
-      depotId: scope.depotId,
-      fy: (saved?.fy_start_year as number) ?? null,
-      summary: `${payload.id ? "Updated" : "Recorded"} purchase bill “${
-        payload.supplier_bill_no || `#${billId}`
-      }” · ${supName} · ${formatPaise(total)} · ${lines.length} item${
-        lines.length === 1 ? "" : "s"
-      }`,
-      details: {
-        bill: {
-          supplier_bill_no: payload.supplier_bill_no,
-          supplier: supName,
-          dispatch_date: payload.dispatch_date,
-          arrival_date: payload.arrival_date,
-          total_paise: total,
-          note: payload.note,
+    // The bill is already saved — an audit hiccup must never turn a
+    // successful save into an error message.
+    await auditBlock(async () => {
+      const [{ data: sup }, { data: saved }] = await Promise.all([
+        db
+          .from("suppliers")
+          .select("name")
+          .eq("id", payload.supplier_id)
+          .single(),
+        db
+          .from("purchase_bills")
+          .select("arrival_date, fy_start_year")
+          .eq("id", billId)
+          .single(),
+      ]);
+      const supName =
+        (sup?.name as string) ?? `supplier #${payload.supplier_id}`;
+      const total = lines.reduce((s, l) => s + l.amount_paise, 0);
+      await writeAudit({
+        entity: "purchase_bill",
+        action: payload.id ? "update" : "create",
+        actor: user.username,
+        entityId: billId,
+        depotId: scope.depotId,
+        fy: (saved?.fy_start_year as number) ?? null,
+        summary: `${payload.id ? "Updated" : "Recorded"} purchase bill “${
+          payload.supplier_bill_no || `#${billId}`
+        }” · ${supName} · ${formatPaise(total)} · ${lines.length} item${
+          lines.length === 1 ? "" : "s"
+        }`,
+        details: {
+          bill: {
+            supplier_bill_no: payload.supplier_bill_no,
+            supplier: supName,
+            dispatch_date: payload.dispatch_date,
+            arrival_date: payload.arrival_date,
+            total_paise: total,
+            note: payload.note,
+          },
+          lines: await annotateLines(lines),
         },
-        lines: await annotateLines(lines),
-      },
+      });
     });
 
     revalidatePath("/incoming");
@@ -180,22 +185,24 @@ export async function deletePurchaseBillAction(
       amount_paise: number;
     }[];
 
-    await writeAudit({
-      entity: "purchase_bill",
-      action: "delete",
-      actor: user.username,
-      entityId: id,
-      depotId: (bill?.depot_id as number) ?? null,
-      fy: (bill?.fy_start_year as number) ?? null,
-      summary: `Deleted purchase bill “${
-        (bill?.supplier_bill_no as string) || `#${id}`
-      }” · ${supName ?? "supplier"} · arrived ${(bill?.arrival_date as string) ?? "?"}`,
-      details: {
-        supplier_bill_no: bill?.supplier_bill_no ?? null,
-        supplier: supName,
-        arrival_date: bill?.arrival_date ?? null,
-        lines: await annotateLines(lines),
-      },
+    await auditBlock(async () => {
+      await writeAudit({
+        entity: "purchase_bill",
+        action: "delete",
+        actor: user.username,
+        entityId: id,
+        depotId: (bill?.depot_id as number) ?? null,
+        fy: (bill?.fy_start_year as number) ?? null,
+        summary: `Deleted purchase bill “${
+          (bill?.supplier_bill_no as string) || `#${id}`
+        }” · ${supName ?? "supplier"} · arrived ${(bill?.arrival_date as string) ?? "?"}`,
+        details: {
+          supplier_bill_no: bill?.supplier_bill_no ?? null,
+          supplier: supName,
+          arrival_date: bill?.arrival_date ?? null,
+          lines: await annotateLines(lines),
+        },
+      });
     });
 
     revalidatePath("/incoming");

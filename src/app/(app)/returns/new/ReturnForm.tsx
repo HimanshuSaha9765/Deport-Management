@@ -13,6 +13,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import SearchableSelect from "@/components/SearchableSelect";
 import { formatPaise, toPaise } from "@/lib/money";
 import {
   customerBillsAction,
@@ -182,42 +183,42 @@ export default function ReturnForm({
 
       <div className="grid gap-3 rounded-lg border border-border bg-surface p-3 sm:grid-cols-3">
         <Field label="Customer *">
-          <select
-            value={customerId || ""}
-            onChange={(e) => {
-              setCustomerId(Number(e.target.value));
+          <SearchableSelect
+            value={customerId ? String(customerId) : ""}
+            onChange={(v) => {
+              setCustomerId(Number(v));
               setBillId(0);
             }}
             className={inputCls}
-          >
-            <option value="">Select…</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+            placeholder="Select…"
+            options={[
+              { value: "", label: "Select…" },
+              ...customers.map((c) => ({ value: String(c.id), label: c.name })),
+            ]}
+          />
         </Field>
 
         <Field
           label="Against bill *"
           hint="only products on this bill can come back"
         >
-          <select
-            value={billId || ""}
-            onChange={(e) => setBillId(Number(e.target.value))}
+          <SearchableSelect
+            value={billId ? String(billId) : ""}
+            onChange={(v) => setBillId(Number(v))}
             className={inputCls}
             disabled={!customerId}
-          >
-            <option value="">
-              {customerId ? "Select…" : "Pick a customer first"}
-            </option>
-            {bills.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.bill_no} · {b.bill_date} · {formatPaise(b.gross)}
-              </option>
-            ))}
-          </select>
+            placeholder={customerId ? "Select…" : "Pick a customer first"}
+            options={[
+              {
+                value: "",
+                label: customerId ? "Select…" : "Pick a customer first",
+              },
+              ...bills.map((b) => ({
+                value: String(b.id),
+                label: `${b.bill_no} · ${b.bill_date} · ${formatPaise(b.gross)}`,
+              })),
+            ]}
+          />
         </Field>
 
         <Field label="Return date *">

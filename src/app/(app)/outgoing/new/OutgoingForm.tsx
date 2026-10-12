@@ -19,6 +19,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import SearchableSelect from "@/components/SearchableSelect";
 import { formatPaise, toPaise } from "@/lib/money";
 import { todayIST } from "@/lib/date";
 import {
@@ -369,19 +370,19 @@ export default function OutgoingForm({
 
       <div className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Customer *">
-          <select
+          <SearchableSelect
             value={customerId}
-            onChange={(e) => setCustomerId(e.target.value)}
+            onChange={(v) => setCustomerId(v)}
             className={inputCls}
-          >
-            <option value="">Choose…</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.phone ? ` · ${c.phone}` : ""}
-              </option>
-            ))}
-          </select>
+            placeholder="Choose…"
+            options={[
+              { value: "", label: "Choose…" },
+              ...customers.map((c) => ({
+                value: String(c.id),
+                label: c.name + (c.phone ? ` · ${c.phone}` : ""),
+              })),
+            ]}
+          />
         </Field>
         <Field label="Bill no. *" hint="typed by you, must be unique this year">
           <input
@@ -460,38 +461,40 @@ export default function OutgoingForm({
                     )}
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
+                    <SearchableSelect
                       value={r.categoryId}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         patch(r.key, {
-                          categoryId: e.target.value,
+                          categoryId: v,
                           productId: "",
                           piecesPerBox: "",
                         })
                       }
                       className={inputCls}
-                    >
-                      <option value="">All</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="All"
+                      options={[
+                        { value: "", label: "All" },
+                        ...categories.map((c) => ({
+                          value: String(c.id),
+                          label: c.name,
+                        })),
+                      ]}
+                    />
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
+                    <SearchableSelect
                       value={r.productId}
-                      onChange={(e) => chooseProduct(r.key, e.target.value)}
+                      onChange={(v) => chooseProduct(r.key, v)}
                       className={inputCls}
-                    >
-                      <option value="">Choose product…</option>
-                      {inCat.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Choose product…"
+                      options={[
+                        { value: "", label: "Choose product…" },
+                        ...inCat.map((p) => ({
+                          value: String(p.id),
+                          label: p.label,
+                        })),
+                      ]}
+                    />
                     {prod && (
                       <div className="mt-0.5 text-[10px] text-ink-subtle">
                         stock on {stockDate}: {stockOf(prod.id)}

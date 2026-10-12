@@ -54,6 +54,25 @@ export async function writeAudit(input: AuditInput): Promise<void> {
   }
 }
 
+/**
+ * Runs a whole audit section — the prefetch queries AND the write — without
+ * ever letting a failure escape.
+ *
+ * WHY THIS EXISTS: the audit section runs AFTER the business change has
+ * committed. If anything in it throws (a network blip is enough), the server
+ * action dies after the fact, the client never hears "success", the page
+ * never refreshes — and the user, seeing nothing happen, enters the bill or
+ * expense AGAIN. The log is important; a doubled expense is worse. Whatever
+ * happens in here ends up in the server logs, never in the user's way.
+ */
+export async function auditBlock(fn: () => Promise<void>): Promise<void> {
+  try {
+    await fn();
+  } catch (e) {
+    console.error("[audit] section failed (business change already saved):", e);
+  }
+}
+
 /** Full display name of one product, the way the app shows it everywhere. */
 type ProductAttrs = {
   id: number;

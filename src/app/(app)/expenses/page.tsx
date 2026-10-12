@@ -2,7 +2,7 @@ import { db } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
-import { makeFY } from "@/lib/fy";
+import { makeFY, fyFromDate } from "@/lib/fy";
 import ExpensesClient from "./ExpensesClient";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,7 @@ export default async function ExpensesPage() {
     { data: summary },
     { data: book },
     { data: depot },
+    { data: cash },
   ] = await Promise.all([
     db
       .from("v_expense_list")
@@ -51,6 +52,15 @@ export default async function ExpensesPage() {
       .select("name, company_name, address")
       .eq("id", scope.depotId)
       .single(),
+    // The LIVE till balance, maintained on every cash movement. The dashboard's
+    // "Money in hand" reads exactly this (fn_dashboard), so both pages must
+    // show the same number for the current year. fn_cash_summary's closing is
+    // only a within-window total and cannot be used here.
+    db
+      .from("depot_cash")
+      .select("money_in_hand_paise")
+      .eq("depot_id", scope.depotId)
+      .single(),
   ]);
 
   if (error) {
@@ -67,6 +77,18 @@ export default async function ExpensesPage() {
   }
 
   const s = (summary as Record<string, number>[] | null)?.[0];
+
+  // Current year -> the KPI is the live till (same number the dashboard
+  // shows), so it can never drift when the FY selector is switched away and
+  // back. A past year -> the year is over, so show that year's closing
+  // balance and say so in the label.
+  const isCurrentFY = fyFromDate() === scope.fy;
+  const moneyInHandPaise = isCurrentFY
+    ? Number(
+        (cash as { money_in_hand_paise?: number } | null)
+          ?.money_in_hand_paise ?? 0,
+      )
+    : Number(s?.closing_paise ?? 0);
 
   // expense id -> cash balance immediately after it. Owner-settled expenses
   // are absent from the cash book on purpose, so they stay out of this map
@@ -96,7 +118,8 @@ export default async function ExpensesPage() {
         needsNote: c.needs_note as boolean,
         active: c.is_active as boolean,
       }))}
-      moneyInHand={Number(s?.closing_paise ?? 0)}
+      moneyInHand={moneyInHandPaise}
+      isCurrentFY={isCurrentFY}
       openingPaise={Number(s?.opening_paise ?? 0)}
       company={await getCompany(scope.depotId)}
       isAdmin={user.role === "admin"}
