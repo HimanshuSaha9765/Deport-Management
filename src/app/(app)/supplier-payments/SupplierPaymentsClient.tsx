@@ -15,6 +15,7 @@ import {
   type ActionResult,
 } from "@/components/ui";
 import { formatPaise, toPaise } from "@/lib/money";
+import SearchableSelect from "@/components/SearchableSelect";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import PrintHeader from "@/components/PrintHeader";
 import {
@@ -230,21 +231,22 @@ export default function SupplierPaymentsClient({
 
             <div className="grid gap-3 sm:grid-cols-5">
               <Field label="Supplier *" hint="outside suppliers only">
-                <select
-                  value={fSupplier || ""}
-                  onChange={(e) => {
-                    setFSupplier(Number(e.target.value));
+                <SearchableSelect
+                  value={fSupplier ? String(fSupplier) : ""}
+                  onChange={(v) => {
+                    setFSupplier(Number(v));
                     setPicked([]);
                   }}
                   className={inputCls}
-                >
-                  <option value="">Select…</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="Select…"
+                  options={[
+                    { value: "", label: "Select…" },
+                    ...suppliers.map((s) => ({
+                      value: String(s.id),
+                      label: s.name,
+                    })),
+                  ]}
+                />
               </Field>
 
               <Field label="Date *">
@@ -277,20 +279,19 @@ export default function SupplierPaymentsClient({
               </Field>
 
               <Field label="Mode">
-                <select
-                  value={fMode ?? ""}
-                  onChange={(e) =>
-                    setFMode(e.target.value ? Number(e.target.value) : null)
-                  }
+                <SearchableSelect
+                  value={fMode ? String(fMode) : ""}
+                  onChange={(v) => setFMode(v ? Number(v) : null)}
                   className={inputCls}
-                >
-                  <option value="">—</option>
-                  {modes.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="—"
+                  options={[
+                    { value: "", label: "—" },
+                    ...modes.map((m) => ({
+                      value: String(m.id),
+                      label: m.name,
+                    })),
+                  ]}
+                />
               </Field>
 
               <Field label="Amount paid ₹ *">
