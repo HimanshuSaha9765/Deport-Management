@@ -253,7 +253,7 @@ export default function SearchableSelect({
             setHi((h) => Math.max(h - 10, 0));
           } else if (e.key === "Enter") {
             if (open && filtered[hi]) {
-              e.preventDefault(); // never submit the surrounding form
+              e.preventDefault();
               pick(filtered[hi]);
             }
           } else if (e.key === "Tab") {
