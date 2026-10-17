@@ -51,7 +51,18 @@ type ExpCatRow = {
   name: string;
   needs_note: boolean;
   is_active: boolean;
+  cost_type?: string;
+  kind?: string;
 };
+
+const COST_TYPES = [
+  { v: "other", label: "Other / general" },
+  { v: "rent", label: "Rent" },
+  { v: "transport", label: "Transport" },
+  { v: "salary", label: "Salary & wages" },
+  { v: "electricity", label: "Electricity & fuel" },
+  { v: "misc", label: "Miscellaneous" },
+] as const;
 
 const TABS = ["Users", "Depots", "Lists", "General"] as const;
 
@@ -796,6 +807,28 @@ function ListsTab({
                   />{" "}
                   note
                 </label>
+                <select
+                  name="cost_type"
+                  defaultValue={c.cost_type ?? "other"}
+                  className={input + " max-w-40"}
+                >
+                  {COST_TYPES.map((t) => (
+                    <option key={t.v} value={t.v}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  name="kind"
+                  defaultValue={c.kind ?? "expense"}
+                  className={input + " max-w-44"}
+                  title="Given to owner = money handed to the owner; recorded but not a business cost"
+                >
+                  <option value="expense">Expense (cost)</option>
+                  <option value="given_to_owner">
+                    Given to owner (not a cost)
+                  </option>
+                </select>
                 <button className={btnGhost} disabled={pending}>
                   Save
                 </button>
@@ -831,6 +864,25 @@ function ListsTab({
           <label className="flex items-center gap-1 whitespace-nowrap text-[11px] text-ink-muted">
             <input type="checkbox" name="needs_note" /> note
           </label>
+          <select
+            name="cost_type"
+            defaultValue="other"
+            className={input + " max-w-40"}
+          >
+            {COST_TYPES.map((t) => (
+              <option key={t.v} value={t.v}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <select
+            name="kind"
+            defaultValue="expense"
+            className={input + " max-w-44"}
+          >
+            <option value="expense">Expense (cost)</option>
+            <option value="given_to_owner">Given to owner (not a cost)</option>
+          </select>
           <button className={btn} disabled={pending}>
             Add
           </button>

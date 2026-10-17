@@ -392,14 +392,34 @@ export async function saveExpenseCategoryAction(
     const needsNote = formData.get("needs_note") !== null;
     if (!name) throw new Error("Name is required.");
 
+    // which group this category belongs to on the True Profit page
+    const COST_TYPES = [
+      "rent",
+      "transport",
+      "salary",
+      "electricity",
+      "misc",
+      "other",
+    ] as const;
+    const rawType = String(formData.get("cost_type") ?? "other");
+    const costType = (COST_TYPES as readonly string[]).includes(rawType)
+      ? rawType
+      : "other";
+
+    // "Given to owner" = drawings: recorded, leaves the till, but NOT a cost
+    const kind =
+      String(formData.get("kind") ?? "expense") === "given_to_owner"
+        ? "given_to_owner"
+        : "expense";
+
     const { error } = id
       ? await db
           .from("expense_categories")
-          .update({ name, needs_note: needsNote })
+          .update({ name, needs_note: needsNote, cost_type: costType, kind })
           .eq("id", Number(id))
       : await db
           .from("expense_categories")
-          .insert({ name, needs_note: needsNote });
+          .insert({ name, needs_note: needsNote, cost_type: costType, kind });
     if (error) {
       throw new Error(
         error.message.includes("expense_categories_name_key")

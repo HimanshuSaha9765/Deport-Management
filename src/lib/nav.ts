@@ -17,6 +17,7 @@ import {
   Trophy,
   AlertTriangle,
   History,
+  TrendingUp,
 } from "lucide-react";
 
 export type Role = "admin" | "manager";
@@ -147,6 +148,12 @@ export const NAV: NavSection[] = [
         label: "Analytics",
         href: "/analytics",
         icon: BarChart3,
+        roles: ["admin"],
+      },
+      {
+        label: "True Profit",
+        href: "/profit",
+        icon: TrendingUp,
         roles: ["admin"],
       },
       {
