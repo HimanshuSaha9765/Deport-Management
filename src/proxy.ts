@@ -43,9 +43,7 @@ export async function proxy(request: NextRequest) {
       }
 
       if (originHost !== host) {
-        return new NextResponse("Blocked: cross-site request.", {
-          status: 403,
-        });
+        return new NextResponse("Blocked: cross-site request.", { status: 403 });
       }
     }
   }
@@ -85,6 +83,11 @@ export async function proxy(request: NextRequest) {
   // AuthApiError when auth-js tries to refresh it. That must read as
   // "not signed in" — never as a crash or a scary stack trace.
   let user = null;
+  // true when the cookie holds a session the auth server no longer
+  // recognises — the cookie is worthless and must be dropped, or every
+  // later request repeats the failed refresh (and the user used to have to
+  // clear cookies by hand before /login behaved).
+  let deadCookie = false;
   try {
     const { data } = await supabase.auth.getSession();
     user = data.session?.user ?? null;
@@ -95,13 +98,42 @@ export async function proxy(request: NextRequest) {
     // An expired-but-refreshable session must NOT bounce to /login; a dead
     // one never reaches this branch and is handled below.
     if (user && (data.session!.expires_at ?? 0) * 1000 <= Date.now()) {
-      const refreshed = await supabase.auth.getUser();
-      user = refreshed.data.user ?? null;
+      try {
+        const refreshed = await supabase.auth.getUser();
+        user = refreshed.data.user ?? null;
+        if (!user) deadCookie = true; // refresh returned nothing: session gone
+      } catch {
+        // refresh refused (AuthApiError): the token is dead server-side
+        deadCookie = true;
+        user = null;
+      }
     }
   } catch {
-    // dead refresh token: auth-js has already dropped the cookie; we simply
-    // carry on as signed out and the redirect below does the rest
+    deadCookie = true;
     user = null;
+  }
+
+  // A dead cookie is stripped here and now: on this response (redirect or
+  // normal) and out of the request too, so the rest of this request sees a
+  // clean, signed-out state instead of re-reading the rotting session.
+  if (deadCookie) {
+    let ref = "";
+    try {
+      ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+    } catch {
+      ref = "";
+    }
+    const doomed = request.cookies
+      .getAll()
+      .filter((c) => c.name.startsWith(`sb-${ref}-auth-token`))
+      .map((c) => c.name);
+    if (doomed.length > 0) {
+      response = NextResponse.next({ request });
+      for (const name of doomed) {
+        request.cookies.delete(name);
+        response.cookies.delete(name);
+      }
+    }
   }
 
   const isPublic = PUBLIC_PREFIXES.some((p) => path.startsWith(p));
@@ -110,7 +142,20 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    // carry the cookie deletions onto the redirect as well
+    if (deadCookie) {
+      let ref = "";
+      try {
+        ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+      } catch {
+        ref = "";
+      }
+      for (const c of request.cookies.getAll()) {
+        if (ref && c.name.startsWith(`sb-${ref}-auth-token`)) redirect.cookies.delete(c.name);
+      }
+    }
+    return redirect;
   }
 
   if (user && isPublic) {

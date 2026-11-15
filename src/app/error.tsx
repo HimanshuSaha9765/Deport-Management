@@ -34,9 +34,8 @@ export default function Error({
         </div>
 
         <p className="mt-2 text-[13px] text-ink-muted">
-          This screen could not be loaded. Nothing you entered has been lost —
-          if you were part-way through a form, go back and your entry will still
-          be there.
+          This screen could not be loaded. Nothing you entered has been lost — if you
+          were part-way through a form, go back and your entry will still be there.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">

@@ -53,7 +53,7 @@ export default function PaymentsClient({
 }: {
   role: "admin" | "manager";
   depotName: string;
-  company: { name: string; address: string; phone: string; show?: boolean };
+  company: { name: string; address: string; phone: string ; show?: boolean };
   fyLabel: string;
   payments: Payment[];
 }) {
@@ -92,9 +92,7 @@ export default function PaymentsClient({
   }, [payments, search, party, sort, from, to]);
 
   const total = shown.reduce((s, p) => s + p.amount, 0);
-  const cash = shown
-    .filter((p) => p.modeKind === "cash")
-    .reduce((s, p) => s + p.amount, 0);
+  const cash = shown.filter((p) => p.modeKind === "cash").reduce((s, p) => s + p.amount, 0);
   const online = total - cash;
   // Only the write-offs belong in this figure: a positive round-off is a tip
   // the depot actually holds, not money lost.
@@ -115,205 +113,169 @@ export default function PaymentsClient({
   return (
     <div className="space-y-4">
       <div className="no-print space-y-4">
-        <PageHeader
-          title="Payments"
-          subtitle={`${depotName} · received in ${fyLabel}`}
-        >
-          <button onClick={() => window.print()} className={btnGhostCls}>
-            <span className="inline-flex items-center gap-1.5">
-              <Printer size={14} /> Save as PDF
-            </span>
-          </button>
-          <Link href="/payments/new" className={btnCls}>
-            <span className="inline-flex items-center gap-1.5">
-              <Plus size={14} /> Record payment
-            </span>
-          </Link>
-        </PageHeader>
+      <PageHeader title="Payments" subtitle={`${depotName} · received in ${fyLabel}`}>
+        <button onClick={() => window.print()} className={btnGhostCls}>
+          <span className="inline-flex items-center gap-1.5">
+            <Printer size={14} /> Save as PDF
+          </span>
+        </button>
+        <Link href="/payments/new" className={btnCls}>
+          <span className="inline-flex items-center gap-1.5">
+            <Plus size={14} /> Record payment
+          </span>
+        </Link>
+      </PageHeader>
 
-        {result && <Banner result={result} onClose={() => setResult(null)} />}
+      {result && <Banner result={result} onClose={() => setResult(null)} />}
 
-        <KpiRow
-          items={[
-            { label: "Received", value: formatPaise(total) },
-            { label: "Cash", value: formatPaise(cash) },
-            { label: "Online / bank", value: formatPaise(online) },
-            {
-              label: "Tips kept in hand",
-              value: formatPaise(tipTotal),
-              tone: "text-pos",
-            },
-            {
-              label: "Round-off written off",
-              value: formatPaise(writeOffTotal),
-              tone: writeOffTotal < 0 ? "text-neg" : "",
-            },
-          ]}
-        />
+      <KpiRow
+        items={[
+          { label: "Received", value: formatPaise(total) },
+          { label: "Cash", value: formatPaise(cash) },
+          { label: "Online / bank", value: formatPaise(online) },
+          { label: "Tips kept in hand", value: formatPaise(tipTotal), tone: "text-pos" },
+          {
+            label: "Round-off written off",
+            value: formatPaise(writeOffTotal),
+            tone: writeOffTotal < 0 ? "text-neg" : "",
+          },
+        ]}
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative max-w-xs flex-1">
-            <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-            />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Customer or mode…"
-              className={inputCls + " pl-8"}
-            />
-          </div>
-          <select
-            value={party}
-            onChange={(e) => setParty(e.target.value)}
-            className={inputCls + " w-auto"}
-          >
-            <option value="">All customers</option>
-            {parties.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-          <DateRange
-            from={from}
-            to={to}
-            onFrom={setFrom}
-            onTo={setTo}
-            inputCls={inputCls}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative max-w-xs flex-1">
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Customer or mode…"
+            className={inputCls + " pl-8"}
           />
-          {SORTS.map((o) => (
-            <button
-              key={o.id}
-              onClick={() => setSort(o.id)}
-              className={`rounded-md border px-2.5 py-1 text-[12px] ${
-                sort === o.id
-                  ? "border-brand bg-brand-soft text-brand"
-                  : "border-border text-ink-muted hover:bg-bg"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
         </div>
+        <select
+          value={party}
+          onChange={(e) => setParty(e.target.value)}
+          className={inputCls + " w-auto"}
+        >
+          <option value="">All customers</option>
+          {parties.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} inputCls={inputCls} />
+        {SORTS.map((o) => (
+          <button
+            key={o.id}
+            onClick={() => setSort(o.id)}
+            className={`rounded-md border px-2.5 py-1 text-[12px] ${
+              sort === o.id
+                ? "border-brand bg-brand-soft text-brand"
+                : "border-border text-ink-muted hover:bg-bg"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
 
-        {shown.length === 0 ? (
-          <Empty title="No payments" hint="Record one with the button above." />
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table className="w-full min-w-[980px] text-[13px]">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
-                  <th className="px-3 py-2 font-medium">Date</th>
-                  <th className="px-3 py-2 font-medium">Customer</th>
-                  <th className="px-3 py-2 font-medium">Mode</th>
-                  <th className="px-3 py-2 text-right font-medium">Received</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Round-off
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">Advance</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Balance after
-                  </th>
-                  <th className="px-3 py-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((p) => (
-                  <tr
-                    key={p.id}
-                    className="border-b border-border last:border-0 hover:bg-bg/60"
-                  >
-                    <td className="tabular px-3 py-2">{p.payDate}</td>
-                    <td className="px-3 py-2 font-medium">{p.customer}</td>
-                    <td className="px-3 py-2 text-ink-muted">{p.mode}</td>
-                    <td className="tabular px-3 py-2 text-right font-medium text-pos">
-                      {formatPaise(p.amount)}
-                    </td>
-                    <td
-                      className={`tabular px-3 py-2 text-right ${
-                        p.roundoff < 0
-                          ? "text-neg"
-                          : p.roundoff > 0
-                            ? "text-pos"
-                            : "text-ink-subtle"
-                      }`}
-                    >
-                      {p.roundoff ? formatPaise(p.roundoff) : "—"}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right text-warn">
-                      {p.advance ? formatPaise(p.advance) : "—"}
-                    </td>
-                    <td
-                      className={`tabular px-3 py-2 text-right font-medium ${
-                        p.running < 0
-                          ? "text-pos"
-                          : p.running > 0
-                            ? "text-neg"
-                            : "text-ink-subtle"
-                      }`}
-                      title={
-                        p.running < 0
-                          ? "In credit — the customer is in advance"
-                          : "Still owed across all years"
-                      }
-                    >
-                      {formatPaise(p.running)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex justify-end gap-1.5">
-                        <Link
-                          href={`/customers/${recordSlug(p.customerId, p.customer)}`}
-                          className={btnGhostCls}
-                          title="Customer statement"
-                        >
-                          <Eye size={13} />
-                        </Link>
-                        {role === "admin" && (
-                          <Link
-                            href={`/payments/new?edit=${p.id}`}
-                            className={btnGhostCls}
-                            title="Edit payment"
-                          >
-                            <Pencil size={13} />
-                          </Link>
-                        )}
-                        {role === "admin" && (
-                          <button
-                            onClick={() => remove(p)}
-                            disabled={pending}
-                            className={btnGhostCls}
-                            title="Delete"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-bg font-medium">
+      {shown.length === 0 ? (
+        <Empty title="No payments" hint="Record one with the button above." />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <table className="w-full min-w-[980px] text-[13px]">
+            <thead>
+              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
+                <th className="px-3 py-2 font-medium">Date</th>
+                <th className="px-3 py-2 font-medium">Customer</th>
+                <th className="px-3 py-2 font-medium">Mode</th>
+                <th className="px-3 py-2 text-right font-medium">Received</th>
+                <th className="px-3 py-2 text-right font-medium">Round-off</th>
+                <th className="px-3 py-2 text-right font-medium">Advance</th>
+                <th className="px-3 py-2 text-right font-medium">Balance after</th>
+                <th className="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((p) => (
+                <tr key={p.id} className="border-b border-border last:border-0 hover:bg-bg/60">
+                  <td className="tabular px-3 py-2">{p.payDate}</td>
+                  <td className="px-3 py-2 font-medium">{p.customer}</td>
+                  <td className="px-3 py-2 text-ink-muted">{p.mode}</td>
+                  <td className="tabular px-3 py-2 text-right font-medium text-pos">
+                    {formatPaise(p.amount)}
+                  </td>
                   <td
-                    colSpan={3}
-                    className="px-3 py-2 text-right text-[12px] text-ink-muted"
+                    className={`tabular px-3 py-2 text-right ${
+                      p.roundoff < 0 ? "text-neg" : p.roundoff > 0 ? "text-pos" : "text-ink-subtle"
+                    }`}
                   >
-                    {shown.length} payment{shown.length === 1 ? "" : "s"}
+                    {p.roundoff ? formatPaise(p.roundoff) : "—"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right text-pos">
-                    {formatPaise(total)}
+                  <td className="tabular px-3 py-2 text-right text-warn">
+                    {p.advance ? formatPaise(p.advance) : "—"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right text-neg">
-                    {formatPaise(writeOffTotal)}
+                  <td
+                    className={`tabular px-3 py-2 text-right font-medium ${
+                      p.running < 0 ? "text-pos" : p.running > 0 ? "text-neg" : "text-ink-subtle"
+                    }`}
+                    title={
+                      p.running < 0
+                        ? "In credit — the customer is in advance"
+                        : "Still owed across all years"
+                    }
+                  >
+                    {formatPaise(p.running)}
                   </td>
-                  <td colSpan={3}></td>
+                  <td className="px-3 py-2">
+                    <div className="flex justify-end gap-1.5">
+                      <Link
+                        href={`/customers/${recordSlug(p.customerId, p.customer)}`}
+                        className={btnGhostCls}
+                        title="Customer statement"
+                      >
+                        <Eye size={13} />
+                      </Link>
+                      {role === "admin" && (
+                        <Link
+                          href={`/payments/new?edit=${p.id}`}
+                          className={btnGhostCls}
+                          title="Edit payment"
+                        >
+                          <Pencil size={13} />
+                        </Link>
+                      )}
+                      {role === "admin" && (
+                        <button
+                          onClick={() => remove(p)}
+                          disabled={pending}
+                          className={btnGhostCls}
+                          title="Delete"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+                  </td>
                 </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-bg font-medium">
+                <td colSpan={3} className="px-3 py-2 text-right text-[12px] text-ink-muted">
+                  {shown.length} payment{shown.length === 1 ? "" : "s"}
+                </td>
+                <td className="tabular px-3 py-2 text-right text-pos">{formatPaise(total)}</td>
+                <td className="tabular px-3 py-2 text-right text-neg">
+                  {formatPaise(writeOffTotal)}
+                </td>
+                <td colSpan={3}></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
       </div>
 
       {/* ── PDF: exactly the rows on screen, in the order shown ── */}
@@ -321,12 +283,8 @@ export default function PaymentsClient({
         {company.show !== false && (
           <div className="mb-4 text-center">
             <div className="text-[17px] font-bold">{company.name}</div>
-            {company.address && (
-              <div className="text-[11px]">{company.address}</div>
-            )}
-            {company.phone && (
-              <div className="text-[11px]">{company.phone}</div>
-            )}
+            {company.address && <div className="text-[11px]">{company.address}</div>}
+            {company.phone && <div className="text-[11px]">{company.phone}</div>}
           </div>
         )}
 
@@ -334,9 +292,7 @@ export default function PaymentsClient({
           <div>
             <strong>Payments received</strong>
             {party ? ` · ${party}` : ""}
-            {from || to
-              ? ` · ${from || "start"} to ${to || "today"}`
-              : ` · ${fyLabel}`}
+            {from || to ? ` · ${from || "start"} to ${to || "today"}` : ` · ${fyLabel}`}
           </div>
           <div>
             Date: <strong>{todayIST()}</strong>
@@ -347,10 +303,7 @@ export default function PaymentsClient({
           <thead>
             <tr>
               {["Date", "Customer", "Mode", "Money", "Round-off"].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
                   {h}
                 </th>
               ))}
@@ -360,9 +313,7 @@ export default function PaymentsClient({
             {shown.map((p) => (
               <tr key={p.id}>
                 <td className="border border-black px-1.5 py-1">{p.payDate}</td>
-                <td className="border border-black px-1.5 py-1">
-                  {p.customer}
-                </td>
+                <td className="border border-black px-1.5 py-1">{p.customer}</td>
                 <td className="border border-black px-1.5 py-1">{p.mode}</td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {formatPaise(p.amount)}
@@ -373,10 +324,7 @@ export default function PaymentsClient({
               </tr>
             ))}
             <tr>
-              <td
-                colSpan={3}
-                className="border border-black px-1.5 py-1 text-right font-bold"
-              >
+              <td colSpan={3} className="border border-black px-1.5 py-1 text-right font-bold">
                 Total ({shown.length} payment{shown.length === 1 ? "" : "s"})
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-bold">

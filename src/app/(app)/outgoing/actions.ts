@@ -2,15 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
-import {
-  assertAdmin,
-  assertDepotAccess,
-  assertUser,
-  requireUser,
-} from "@/lib/auth";
+import { assertAdmin, assertDepotAccess, assertUser, requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { annotateLines, writeAudit, auditBlock } from "@/lib/audit";
 import { formatPaise } from "@/lib/money";
+import { entryDateProblem } from "@/lib/date";
 import type { ActionResult } from "@/components/ui";
 
 export type SaleLinePayload = {
@@ -33,27 +29,23 @@ export type SaleBillPayload = {
   lines: SaleLinePayload[];
 };
 
-export async function saveSalesBillAction(
-  payload: SaleBillPayload,
-): Promise<ActionResult> {
+export async function saveSalesBillAction(payload: SaleBillPayload): Promise<ActionResult> {
   try {
     // manager may create; only admin may edit an existing bill
     const user = payload.id ? await assertAdmin() : await assertUser();
     const scope = await getScope(user);
     assertDepotAccess(user, scope.depotId);
 
-    if (!payload.customer_id)
-      return { ok: false, message: "Choose a customer." };
-    if (!payload.bill_no.trim())
-      return { ok: false, message: "Bill number is required." };
-    if (!payload.bill_date)
-      return { ok: false, message: "Bill date is required." };
+    if (!payload.customer_id) return { ok: false, message: "Choose a customer." };
+    if (!payload.bill_no.trim()) return { ok: false, message: "Bill number is required." };
+    if (!payload.bill_date) return { ok: false, message: "Bill date is required." };
+    const dateErr = entryDateProblem(payload.bill_date);
+    if (dateErr) return { ok: false, message: dateErr };
 
     const lines = payload.lines.filter(
       (l) => l.product_id && l.boxes * l.pieces_per_box + l.loose_pieces > 0,
     );
-    if (lines.length === 0)
-      return { ok: false, message: "Add at least one product line." };
+    if (lines.length === 0) return { ok: false, message: "Add at least one product line." };
     if (lines.some((l) => l.rate_paise < 0 || l.amount_paise < 0))
       return { ok: false, message: "Rate and amount cannot be negative." };
 
@@ -94,14 +86,9 @@ export async function saveSalesBillAction(
           .select("bill_no, bill_date, gross_paise, due_paise, fy_start_year")
           .eq("id", billId)
           .single(),
-        db
-          .from("customers")
-          .select("name")
-          .eq("id", payload.customer_id)
-          .single(),
+        db.from("customers").select("name").eq("id", payload.customer_id).single(),
       ]);
-      const custName =
-        (cust?.name as string) ?? `customer #${payload.customer_id}`;
+      const custName = (cust?.name as string) ?? `customer #${payload.customer_id}`;
       await writeAudit({
         entity: "sales_bill",
         action: payload.id ? "update" : "create",
@@ -129,16 +116,9 @@ export async function saveSalesBillAction(
     revalidatePath("/outgoing");
     revalidatePath("/customers");
     revalidatePath("/products");
-    return {
-      ok: true,
-      message: payload.id ? "Bill updated." : "Bill saved.",
-      id: Number(data),
-    };
+    return { ok: true, message: payload.id ? "Bill updated." : "Bill saved.", id: Number(data) };
   } catch (e) {
-    return {
-      ok: false,
-      message: e instanceof Error ? e.message : "Could not save the bill.",
-    };
+    return { ok: false, message: e instanceof Error ? e.message : "Could not save the bill." };
   }
 }
 
@@ -149,9 +129,7 @@ export async function deleteSalesBillAction(id: number): Promise<ActionResult> {
 
     const { data: bill } = await db
       .from("sales_bills")
-      .select(
-        "id, depot_id, bill_no, paid_paise, gross_paise, fy_start_year, customer_id, customers(name)",
-      )
+      .select("id, depot_id, bill_no, paid_paise, gross_paise, fy_start_year, customer_id, customers(name)")
       .eq("id", id)
       .single();
     if (!bill || bill.depot_id !== scope.depotId)
@@ -215,10 +193,7 @@ export async function deleteSalesBillAction(id: number): Promise<ActionResult> {
     revalidatePath("/products");
     return { ok: true, message: "Bill deleted and stock restored." };
   } catch (e) {
-    return {
-      ok: false,
-      message: e instanceof Error ? e.message : "Could not delete.",
-    };
+    return { ok: false, message: e instanceof Error ? e.message : "Could not delete." };
   }
 }
 
@@ -241,10 +216,7 @@ export async function salesStockAsOfAction(
   });
 
   const out: Record<number, number> = {};
-  for (const r of (data ?? []) as unknown as {
-    product_id: number;
-    pieces: number;
-  }[]) {
+  for (const r of (data ?? []) as unknown as { product_id: number; pieces: number }[]) {
     out[r.product_id] = r.pieces;
   }
 
@@ -282,10 +254,7 @@ export async function customerLastRatesAction(
   });
 
   const out: Record<number, number> = {};
-  for (const r of (data ?? []) as unknown as {
-    product_id: number;
-    rate_paise: number;
-  }[]) {
+  for (const r of (data ?? []) as unknown as { product_id: number; rate_paise: number }[]) {
     out[r.product_id] = r.rate_paise;
   }
   return out;

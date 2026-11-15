@@ -30,12 +30,7 @@ type Existing = {
   returnDate: string;
   refundPaise: number;
   note: string;
-  lines: {
-    salesLineId: number;
-    productId: number;
-    pieces: number;
-    ratePaise: number;
-  }[];
+  lines: { salesLineId: number; productId: number; pieces: number; ratePaise: number }[];
 };
 
 export default function ReturnForm({
@@ -109,9 +104,7 @@ export default function ReturnForm({
   /** One click, the whole bill back — the common case after a rejected load. */
   function returnEverything() {
     const all: Record<number, string> = {};
-    for (const l of lines)
-      if (l.returnable_pieces > 0)
-        all[l.sales_line_id] = String(l.returnable_pieces);
+    for (const l of lines) if (l.returnable_pieces > 0) all[l.sales_line_id] = String(l.returnable_pieces);
     setQty(all);
   }
 
@@ -119,31 +112,19 @@ export default function ReturnForm({
     .map((l) => ({ line: l, pieces: Number(qty[l.sales_line_id] || 0) }))
     .filter((x) => x.pieces > 0);
 
-  const totalPaise = picked.reduce(
-    (s, x) => s + x.pieces * x.line.rate_paise,
-    0,
-  );
+  const totalPaise = picked.reduce((s, x) => s + x.pieces * x.line.rate_paise, 0);
   const totalPieces = picked.reduce((s, x) => s + x.pieces, 0);
-  const nothingLeft =
-    lines.length > 0 && lines.every((l) => l.returnable_pieces === 0);
+  const nothingLeft = lines.length > 0 && lines.every((l) => l.returnable_pieces === 0);
 
   const customerName = customers.find((c) => c.id === customerId)?.name ?? "";
   const refundPaise = Math.max(0, toPaise(refund || "0"));
   const creditPaise = Math.max(0, totalPaise - refundPaise);
 
   function save() {
-    if (!customerId)
-      return setResult({ ok: false, message: "Pick a customer." });
-    if (!billId)
-      return setResult({
-        ok: false,
-        message: "Pick the bill the goods came from.",
-      });
+    if (!customerId) return setResult({ ok: false, message: "Pick a customer." });
+    if (!billId) return setResult({ ok: false, message: "Pick the bill the goods came from." });
     if (picked.length === 0)
-      return setResult({
-        ok: false,
-        message: "Enter how many pieces are coming back.",
-      });
+      return setResult({ ok: false, message: "Enter how many pieces are coming back." });
 
     start(async () => {
       const res = await saveReturnAction({
@@ -174,9 +155,9 @@ export default function ReturnForm({
         title={existing ? "Edit return" : "New return"}
         subtitle="Goods coming back from a customer, against the bill they were sold on"
       >
-        <Link href="/returns" className={btnGhostCls}>
-          Cancel
-        </Link>
+                    <Link href="/returns" className={btnGhostCls}>
+            Cancel
+          </Link>
       </PageHeader>
 
       {result && <Banner result={result} onClose={() => setResult(null)} />}
@@ -198,10 +179,7 @@ export default function ReturnForm({
           />
         </Field>
 
-        <Field
-          label="Against bill *"
-          hint="only products on this bill can come back"
-        >
+        <Field label="Against bill *" hint="only products on this bill can come back">
           <SearchableSelect
             value={billId ? String(billId) : ""}
             onChange={(v) => setBillId(Number(v))}
@@ -209,10 +187,7 @@ export default function ReturnForm({
             disabled={!customerId}
             placeholder={customerId ? "Select…" : "Pick a customer first"}
             options={[
-              {
-                value: "",
-                label: customerId ? "Select…" : "Pick a customer first",
-              },
+              { value: "", label: customerId ? "Select…" : "Pick a customer first" },
               ...bills.map((b) => ({
                 value: String(b.id),
                 label: `${b.bill_no} · ${b.bill_date} · ${formatPaise(b.gross)}`,
@@ -241,11 +216,7 @@ export default function ReturnForm({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-[13px] font-semibold">What is coming back</h2>
-            <button
-              onClick={returnEverything}
-              className={btnGhostCls}
-              disabled={nothingLeft}
-            >
+            <button onClick={returnEverything} className={btnGhostCls} disabled={nothingLeft}>
               <span className="inline-flex items-center gap-1.5">
                 <CornerDownLeft size={14} /> Return entire bill
               </span>
@@ -253,10 +224,7 @@ export default function ReturnForm({
           </div>
 
           {nothingLeft && (
-            <div className="rounded-lg border border-border bg-warn-soft px-3 py-2 text-[12px] text-warn">
-              Everything on this bill has already been returned or adjusted
-              away.
-            </div>
+            <div className="rounded-lg border border-border bg-warn-soft px-3 py-2 text-[12px] text-warn">Everything on this bill has already been returned or adjusted away.</div>
           )}
 
           <div className="overflow-x-auto rounded-lg border border-border bg-surface">
@@ -265,16 +233,10 @@ export default function ReturnForm({
                 <tr>
                   <th className="px-3 py-2 font-medium">Product</th>
                   <th className="px-3 py-2 text-right font-medium">Sold</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Already back
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Can return
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Already back</th>
+                  <th className="px-3 py-2 text-right font-medium">Can return</th>
                   <th className="px-3 py-2 text-right font-medium">Rate</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Returning
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Returning</th>
                   <th className="px-3 py-2 text-right font-medium">Amount</th>
                 </tr>
               </thead>
@@ -283,23 +245,16 @@ export default function ReturnForm({
                   const n = Number(qty[l.sales_line_id] || 0);
                   const spent = l.returnable_pieces === 0;
                   return (
-                    <tr
-                      key={l.sales_line_id}
-                      className={spent ? "opacity-50" : ""}
-                    >
+                    <tr key={l.sales_line_id} className={spent ? "opacity-50" : ""}>
                       <td className="px-3 py-2">{l.product_name}</td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {l.sold_pieces}
-                      </td>
+                      <td className="tabular px-3 py-2 text-right">{l.sold_pieces}</td>
                       <td className="tabular px-3 py-2 text-right text-ink-subtle">
                         {l.returned_pieces || "—"}
                       </td>
                       <td className="tabular px-3 py-2 text-right font-medium">
                         {l.returnable_pieces}
                       </td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {formatPaise(l.rate_paise)}
-                      </td>
+                      <td className="tabular px-3 py-2 text-right">{formatPaise(l.rate_paise)}</td>
                       <td className="px-3 py-2 text-right">
                         <input
                           type="number"
@@ -307,11 +262,7 @@ export default function ReturnForm({
                           max={l.returnable_pieces}
                           value={qty[l.sales_line_id] ?? ""}
                           onChange={(e) =>
-                            setPieces(
-                              l.sales_line_id,
-                              e.target.value,
-                              l.returnable_pieces,
-                            )
+                            setPieces(l.sales_line_id, e.target.value, l.returnable_pieces)
                           }
                           disabled={spent}
                           placeholder="0"
@@ -330,9 +281,7 @@ export default function ReturnForm({
                   <td colSpan={5} className="px-3 py-2 text-right">
                     Total coming back
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {totalPieces}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{totalPieces}</td>
                   <td className="tabular px-3 py-2 text-right text-warn">
                     {formatPaise(totalPaise)}
                   </td>
@@ -366,11 +315,7 @@ export default function ReturnForm({
           <Link href="/returns" className={btnGhostCls}>
             Cancel
           </Link>
-          <button
-            onClick={save}
-            disabled={saving || picked.length === 0 || refundPaise > totalPaise}
-            className={btnCls}
-          >
+          <button onClick={save} disabled={saving || picked.length === 0 || refundPaise > totalPaise} className={btnCls}>
             {saving ? "Saving…" : existing ? "Update return" : "Save return"}
           </button>
         </div>
@@ -390,17 +335,15 @@ export default function ReturnForm({
             <p>
               {refundPaise > 0 && (
                 <>
-                  <strong>{formatPaise(refundPaise)}</strong> leaves the cash
-                  box.{" "}
+                  <strong>{formatPaise(refundPaise)}</strong> leaves the cash box.{" "}
                 </>
               )}
               {creditPaise > 0 ? (
                 <>
-                  The remaining <strong>{formatPaise(creditPaise)}</strong>{" "}
-                  stays on {customerName || "the customer"}&rsquo;s account as
-                  credit — it clears this bill first, and anything beyond that
-                  waits as an advance against the next bill. It never shows as a
-                  negative outstanding.
+                  The remaining <strong>{formatPaise(creditPaise)}</strong> stays on{" "}
+                  {customerName || "the customer"}&rsquo;s account as credit — it clears this
+                  bill first, and anything beyond that waits as an advance against the next
+                  bill. It never shows as a negative outstanding.
                 </>
               ) : (
                 <>Nothing is left on account.</>

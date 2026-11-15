@@ -3,15 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Card,
-  PageHeader,
-  Pill,
-  btnCls,
-  btnGhostCls,
-  inputCls,
-  Empty,
-} from "@/components/ui";
+import { Card, PageHeader, Pill, btnCls, btnGhostCls, inputCls, Empty } from "@/components/ui";
 import { KpiRow } from "@/components/DateRange";
 import { formatPaise } from "@/lib/money";
 import { loadProfitRowsAction, type ProfitRow } from "./actions";
@@ -88,20 +80,10 @@ export default function ProfitClient({
   const [prodHasMore, setProdHasMore] = useState(productsMore);
   const [error, setError] = useState<string | null>(null);
 
-  function reload(
-    nextTab: "customers" | "products",
-    nextQ: string,
-    nextSort: string,
-  ) {
+  function reload(nextTab: "customers" | "products", nextQ: string, nextSort: string) {
     setError(null);
     start(async () => {
-      const res = await loadProfitRowsAction({
-        tab: nextTab,
-        q: nextQ,
-        sort: nextSort,
-        offset: 0,
-        all,
-      });
+      const res = await loadProfitRowsAction({ tab: nextTab, q: nextQ, sort: nextSort, offset: 0, all });
       if (!res.ok) {
         setError(res.message ?? "Could not load.");
         return;
@@ -154,11 +136,7 @@ export default function ProfitClient({
             This year ({fyLabel})
           </Link>
         )}
-        <button
-          onClick={() => router.refresh()}
-          className={btnCls}
-          disabled={pending}
-        >
+        <button onClick={() => router.refresh()} className={btnCls} disabled={pending}>
           Refresh
         </button>
       </PageHeader>
@@ -167,26 +145,10 @@ export default function ProfitClient({
       <KpiRow
         items={[
           { label: "Sales", value: formatPaise(summary.gross), tone: "" },
-          {
-            label: "Returns",
-            value: "− " + formatPaise(summary.returns),
-            tone: "text-neg",
-          },
-          {
-            label: "Cost of goods",
-            value: "− " + formatPaise(summary.cogs),
-            tone: "text-neg",
-          },
-          {
-            label: "Damage",
-            value: "− " + formatPaise(summary.damage),
-            tone: "text-neg",
-          },
-          {
-            label: "Expenses",
-            value: "− " + formatPaise(summary.expenses),
-            tone: "text-neg",
-          },
+          { label: "Returns", value: "− " + formatPaise(summary.returns), tone: "text-neg" },
+          { label: "Cost of goods", value: "− " + formatPaise(summary.cogs), tone: "text-neg" },
+          { label: "Damage", value: "− " + formatPaise(summary.damage), tone: "text-neg" },
+          { label: "Expenses", value: "− " + formatPaise(summary.expenses), tone: "text-neg" },
         ]}
       />
 
@@ -196,22 +158,17 @@ export default function ProfitClient({
         <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           True profit {all ? "(all years)" : `(${fyLabel})`}
         </div>
-        <div
-          className={`text-2xl font-bold tabular ${summary.profit < 0 ? "text-neg" : "text-pos"}`}
-        >
+        <div className={`text-2xl font-bold tabular ${summary.profit < 0 ? "text-neg" : "text-pos"}`}>
           {formatPaise(summary.profit)}
         </div>
         <div className="mt-0.5 text-[11px] text-ink-muted">
           {formatPaise(summary.net)} sales − {formatPaise(summary.cogs)} goods −{" "}
-          {formatPaise(summary.damage)} damage − {formatPaise(summary.expenses)}{" "}
-          expenses
+          {formatPaise(summary.damage)} damage − {formatPaise(summary.expenses)} expenses
         </div>
         {summary.drawings > 0 && (
           <div className="mt-1 text-[11px] text-ink-muted">
-            Money given to owner:{" "}
-            <span className="font-medium">{formatPaise(summary.drawings)}</span>{" "}
-            — recorded and out of the till, but not a business cost, so not
-            subtracted here.
+            Money given to owner: <span className="font-medium">{formatPaise(summary.drawings)}</span> —
+            recorded and out of the till, but not a business cost, so not subtracted here.
           </div>
         )}
       </div>
@@ -224,28 +181,19 @@ export default function ProfitClient({
           ) : (
             <ul className="space-y-1.5">
               {breakdown.map((b) => (
-                <li
-                  key={b.type}
-                  className="flex items-center justify-between text-[13px]"
-                >
-                  <span className="text-ink">
-                    {TYPE_LABEL[b.type] ?? b.type}
-                  </span>
-                  <span className="tabular font-medium">
-                    {formatPaise(b.total)}
-                  </span>
+                <li key={b.type} className="flex items-center justify-between text-[13px]">
+                  <span className="text-ink">{TYPE_LABEL[b.type] ?? b.type}</span>
+                  <span className="tabular font-medium">{formatPaise(b.total)}</span>
                 </li>
               ))}
               <li className="border-t border-border pt-1.5 text-[11px] text-ink-subtle">
-                Paid from till {formatPaise(summary.expensesDepot)} · paid by
-                owner from own pocket {formatPaise(summary.expensesOwner)} —
-                both count as cost.
+                Paid from till {formatPaise(summary.expensesDepot)} · paid by owner from own pocket{" "}
+                {formatPaise(summary.expensesOwner)} — both count as cost.
               </li>
             </ul>
           )}
           <p className="mt-2 text-[11px] text-ink-subtle">
-            Group each expense category (rent, transport…) in Settings → Expense
-            categories.
+            Group each expense category (rent, transport…) in Settings → Expense categories.
           </p>
         </Card>
 
@@ -256,16 +204,10 @@ export default function ProfitClient({
             <div>
               <div className="flex h-24 items-end gap-1">
                 {months.map((m) => (
-                  <div
-                    key={m.ym}
-                    className="group relative flex-1"
-                    title={`${m.ym}: ${formatPaise(m.profit)}`}
-                  >
+                  <div key={m.ym} className="group relative flex-1" title={`${m.ym}: ${formatPaise(m.profit)}`}>
                     <div
                       className={`w-full rounded-t ${m.profit < 0 ? "bg-neg" : "bg-pos"}`}
-                      style={{
-                        height: `${Math.max(2, (Math.abs(m.profit) / maxAbs) * 92)}px`,
-                      }}
+                      style={{ height: `${Math.max(2, (Math.abs(m.profit) / maxAbs) * 92)}px` }}
                     />
                   </div>
                 ))}
@@ -277,21 +219,15 @@ export default function ProfitClient({
               <table className="mt-2 w-full text-[11px]">
                 <tbody className="tabular">
                   {months
-                    .filter(
-                      (m) => m.net !== 0 || m.expenses !== 0 || m.damage !== 0,
-                    )
+                    .filter((m) => m.net !== 0 || m.expenses !== 0 || m.damage !== 0)
                     .slice()
                     .reverse()
                     .slice(0, 6)
                     .map((m) => (
                       <tr key={m.ym} className="border-t border-border">
                         <td className="py-1 text-ink-muted">{m.ym}</td>
-                        <td className="py-1 text-right">
-                          {formatPaise(m.net)}
-                        </td>
-                        <td
-                          className={`py-1 text-right font-medium ${m.profit < 0 ? "text-neg" : "text-pos"}`}
-                        >
+                        <td className="py-1 text-right">{formatPaise(m.net)}</td>
+                        <td className={`py-1 text-right font-medium ${m.profit < 0 ? "text-neg" : "text-pos"}`}>
                           {formatPaise(m.profit)}
                         </td>
                       </tr>
@@ -315,9 +251,7 @@ export default function ProfitClient({
               reload(t, "", "margin");
             }}
             className={`rounded-md px-3 py-1.5 text-[13px] ${
-              tab === t
-                ? "bg-brand font-medium text-white"
-                : "border border-border text-ink-muted hover:bg-bg"
+              tab === t ? "bg-brand font-medium text-white" : "border border-border text-ink-muted hover:bg-bg"
             }`}
           >
             {t === "customers" ? "By customer" : "By product"}
@@ -336,9 +270,7 @@ export default function ProfitClient({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={
-              tab === "customers" ? "Search customer…" : "Search product…"
-            }
+            placeholder={tab === "customers" ? "Search customer…" : "Search product…"}
             className={inputCls}
           />
           <button className={btnGhostCls} disabled={pending}>
@@ -362,21 +294,15 @@ export default function ProfitClient({
       </div>
 
       {error && (
-        <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[12px] text-neg">
-          {error}
-        </div>
+        <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[12px] text-neg">{error}</div>
       )}
 
       <div className="overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full text-[13px]">
           <thead className="bg-surface-2 text-left text-[11px] uppercase tracking-wide text-ink-muted">
             <tr>
-              <th className="px-3 py-2 font-medium">
-                {tab === "customers" ? "Customer" : "Product"}
-              </th>
-              {tab === "products" && (
-                <th className="px-3 py-2 font-medium">Category</th>
-              )}
+              <th className="px-3 py-2 font-medium">{tab === "customers" ? "Customer" : "Product"}</th>
+              {tab === "products" && <th className="px-3 py-2 font-medium">Category</th>}
               <th className="px-3 py-2 text-right font-medium">Sales</th>
               <th className="px-3 py-2 text-right font-medium">Returns</th>
               <th className="px-3 py-2 text-right font-medium">Cost</th>
@@ -387,39 +313,26 @@ export default function ProfitClient({
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-border">
-                <td className="max-w-52 truncate px-3 py-2 font-medium text-ink">
-                  {r.name}
-                </td>
+                <td className="max-w-52 truncate px-3 py-2 font-medium text-ink">{r.name}</td>
                 {tab === "products" && (
                   <td className="px-3 py-2 text-ink-muted">
                     {r.extra ? <Pill tone="muted">{r.extra}</Pill> : "—"}
                   </td>
                 )}
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(r.gross)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(r.gross)}</td>
                 <td className="tabular px-3 py-2 text-right text-ink-muted">
                   {r.returns ? "− " + formatPaise(r.returns) : "—"}
                 </td>
-                <td className="tabular px-3 py-2 text-right text-ink-muted">
-                  {formatPaise(r.cogs)}
-                </td>
-                <td
-                  className={`tabular px-3 py-2 text-right font-medium ${r.margin < 0 ? "text-neg" : "text-pos"}`}
-                >
+                <td className="tabular px-3 py-2 text-right text-ink-muted">{formatPaise(r.cogs)}</td>
+                <td className={`tabular px-3 py-2 text-right font-medium ${r.margin < 0 ? "text-neg" : "text-pos"}`}>
                   {formatPaise(r.margin)}
                 </td>
-                <td className="tabular px-3 py-2 text-right text-ink-muted">
-                  {r.pct === "—" ? "—" : `${r.pct}%`}
-                </td>
+                <td className="tabular px-3 py-2 text-right text-ink-muted">{r.pct === "—" ? "—" : `${r.pct}%`}</td>
               </tr>
             ))}
             {rows.length === 0 && !pending && (
               <tr>
-                <td
-                  colSpan={tab === "products" ? 7 : 6}
-                  className="px-3 py-6 text-center text-ink-subtle"
-                >
+                <td colSpan={tab === "products" ? 7 : 6} className="px-3 py-6 text-center text-ink-subtle">
                   Nothing matches.
                 </td>
               </tr>
@@ -435,10 +348,9 @@ export default function ProfitClient({
       )}
 
       <p className="text-[11px] text-ink-subtle">
-        Cost of goods = pieces sold (net of returns) × each product&apos;s
-        average purchase rate — the same rate damage entries are valued at.
-        Every expense counts, including money the owner paid from his own
-        pocket.
+        Cost of goods = pieces sold (net of returns) × each product&apos;s average purchase rate — the same
+        rate damage entries are valued at. Every expense counts, including money the owner paid from his
+        own pocket.
       </p>
     </div>
   );

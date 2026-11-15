@@ -29,9 +29,7 @@ export default async function NewReturnPage({
   if (editId) {
     const { data: head } = await db
       .from("sales_returns")
-      .select(
-        "id, depot_id, customer_id, bill_id, return_date, refund_paise, note",
-      )
+      .select("id, depot_id, customer_id, bill_id, return_date, refund_paise, note")
       .eq("id", editId)
       .single();
 
@@ -60,15 +58,10 @@ export default async function NewReturnPage({
 
   return (
     <ReturnForm
-      customers={(customers ?? []).map((c) => ({
-        id: c.id as number,
-        name: c.name as string,
-      }))}
+      customers={(customers ?? []).map((c) => ({ id: c.id as number, name: c.name as string }))}
       existing={existing}
       presetBillId={sp.bill ? Number(sp.bill) : 0}
-      today={new Date().toLocaleDateString("en-CA", {
-        timeZone: "Asia/Kolkata",
-      })}
+      today={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
     />
   );
 }

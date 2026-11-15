@@ -29,11 +29,9 @@
   --color-warn: #b54708;
   --color-warn-soft: #fffaeb;
 
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-mono:
-    ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
 }
 
 html,

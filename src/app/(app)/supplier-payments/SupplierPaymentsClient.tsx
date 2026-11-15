@@ -53,7 +53,7 @@ export default function SupplierPaymentsClient({
   rows: Row[];
   suppliers: { id: number; name: string }[];
   modes: { id: number; name: string; kind: string }[];
-  company: { name: string; address: string; show?: boolean };
+  company: { name: string; address: string ; show?: boolean };
   isAdmin: boolean;
   fyLabel: string;
   today: string;
@@ -95,10 +95,7 @@ export default function SupplierPaymentsClient({
       if (ownerOnly && r.paidBy !== "owner") return false;
       if (!inRange(r.payDate, from, to)) return false;
       if (!needle) return true;
-      return (
-        r.supplier.toLowerCase().includes(needle) ||
-        r.note.toLowerCase().includes(needle)
-      );
+      return r.supplier.toLowerCase().includes(needle) || r.note.toLowerCase().includes(needle);
     });
   }, [rows, q, party, from, to, ownerOnly]);
 
@@ -205,16 +202,8 @@ export default function SupplierPaymentsClient({
           items={[
             { label: "Payments", value: String(shown.length) },
             { label: "Paid out", value: formatPaise(total), tone: "text-neg" },
-            {
-              label: "Compromise allowed",
-              value: formatPaise(compromise),
-              tone: "text-pos",
-            },
-            {
-              label: "Sitting as advance",
-              value: formatPaise(advances),
-              tone: "text-warn",
-            },
+            { label: "Compromise allowed", value: formatPaise(compromise), tone: "text-pos" },
+            { label: "Sitting as advance", value: formatPaise(advances), tone: "text-warn" },
           ]}
         />
 
@@ -241,10 +230,7 @@ export default function SupplierPaymentsClient({
                   placeholder="Select…"
                   options={[
                     { value: "", label: "Select…" },
-                    ...suppliers.map((s) => ({
-                      value: String(s.id),
-                      label: s.name,
-                    })),
+                    ...suppliers.map((s) => ({ value: String(s.id), label: s.name })),
                   ]}
                 />
               </Field>
@@ -268,9 +254,7 @@ export default function SupplierPaymentsClient({
               >
                 <select
                   value={fPaidBy}
-                  onChange={(e) =>
-                    setFPaidBy(e.target.value as "depot" | "owner")
-                  }
+                  onChange={(e) => setFPaidBy(e.target.value as "depot" | "owner")}
                   className={inputCls}
                 >
                   <option value="depot">Depot cash</option>
@@ -286,10 +270,7 @@ export default function SupplierPaymentsClient({
                   placeholder="—"
                   options={[
                     { value: "", label: "—" },
-                    ...modes.map((m) => ({
-                      value: String(m.id),
-                      label: m.name,
-                    })),
+                    ...modes.map((m) => ({ value: String(m.id), label: m.name })),
                   ]}
                 />
               </Field>
@@ -317,16 +298,8 @@ export default function SupplierPaymentsClient({
               <>
                 <KpiRow
                   items={[
-                    {
-                      label: "Owed now",
-                      value: formatPaise(totalDue),
-                      tone: "text-neg",
-                    },
-                    {
-                      label: "This settles",
-                      value: formatPaise(settles),
-                      tone: "text-pos",
-                    },
+                    { label: "Owed now", value: formatPaise(totalDue), tone: "text-neg" },
+                    { label: "This settles", value: formatPaise(settles), tone: "text-pos" },
                     {
                       label: "Owed after",
                       value: formatPaise(Math.max(0, totalDue - settles)),
@@ -341,8 +314,8 @@ export default function SupplierPaymentsClient({
 
                 {bills.length === 0 ? (
                   <p className="mt-3 text-[12px] text-ink-subtle">
-                    Nothing outstanding for this supplier. Anything you pay now
-                    will sit as an advance against future bills.
+                    Nothing outstanding for this supplier. Anything you pay now will sit as an
+                    advance against future bills.
                   </p>
                 ) : (
                   <div className="mt-3 overflow-x-auto rounded-lg border border-border">
@@ -352,12 +325,8 @@ export default function SupplierPaymentsClient({
                           <th className="px-3 py-2 font-medium">Pick</th>
                           <th className="px-3 py-2 font-medium">Bill</th>
                           <th className="px-3 py-2 font-medium">Date</th>
-                          <th className="px-3 py-2 text-right font-medium">
-                            Gross
-                          </th>
-                          <th className="px-3 py-2 text-right font-medium">
-                            Due
-                          </th>
+                          <th className="px-3 py-2 text-right font-medium">Gross</th>
+                          <th className="px-3 py-2 text-right font-medium">Due</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
@@ -389,8 +358,8 @@ export default function SupplierPaymentsClient({
                       </tbody>
                     </table>
                     <p className="px-3 py-2 text-[11px] text-ink-subtle">
-                      Tick nothing and the money goes to the oldest bills first.
-                      Anything left over becomes an advance.
+                      Tick nothing and the money goes to the oldest bills first. Anything left
+                      over becomes an advance.
                     </p>
                   </div>
                 )}
@@ -415,11 +384,7 @@ export default function SupplierPaymentsClient({
                   disabled={pending || !fSupplier || amountPaise <= 0}
                   className={btnCls}
                 >
-                  {pending
-                    ? "Saving…"
-                    : editId
-                      ? "Update payment"
-                      : "Save payment"}
+                  {pending ? "Saving…" : editId ? "Update payment" : "Save payment"}
                 </button>
               </div>
             </div>
@@ -439,11 +404,7 @@ export default function SupplierPaymentsClient({
               className={`${inputCls} pl-8`}
             />
           </div>
-          <select
-            value={party}
-            onChange={(e) => setParty(e.target.value)}
-            className={inputCls}
-          >
+          <select value={party} onChange={(e) => setParty(e.target.value)} className={inputCls}>
             <option value="">All suppliers</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.name}>
@@ -465,10 +426,7 @@ export default function SupplierPaymentsClient({
         </div>
 
         {shown.length === 0 ? (
-          <Empty
-            title="No supplier payments"
-            hint="Record one with the button above."
-          />
+          <Empty title="No supplier payments" hint="Record one with the button above." />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border bg-surface">
             <table className="w-full min-w-[860px] text-[13px]">
@@ -478,33 +436,27 @@ export default function SupplierPaymentsClient({
                   <th className="px-3 py-2 font-medium">Supplier</th>
                   <th className="px-3 py-2 font-medium">Mode</th>
                   <th className="px-3 py-2 text-right font-medium">Paid</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Compromise
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Compromise</th>
                   <th className="px-3 py-2 text-right font-medium">Advance</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Balance after
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Balance after</th>
                   <th className="px-3 py-2 text-right font-medium">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {shown.map((r) => (
                   <tr key={r.id} className="hover:bg-surface-2">
-                    <td className="tabular whitespace-nowrap px-3 py-2">
-                      {r.payDate}
-                    </td>
+                    <td className="tabular whitespace-nowrap px-3 py-2">{r.payDate}</td>
                     <td className="px-3 py-2">{r.supplier}</td>
                     <td className="px-3 py-2 text-ink-muted">
-                      {r.paidBy === "owner" ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Pill tone="warn">Owner</Pill>
-                          <span>{r.mode || "—"}</span>
-                        </span>
-                      ) : (
-                        r.mode || "—"
-                      )}
-                    </td>
+                    {r.paidBy === "owner" ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Pill tone="warn">Owner</Pill>
+                        <span>{r.mode || "—"}</span>
+                      </span>
+                    ) : (
+                      r.mode || "—"
+                    )}
+                  </td>
                     <td className="tabular px-3 py-2 text-right font-medium text-neg">
                       {formatPaise(r.amount)}
                     </td>
@@ -528,11 +480,7 @@ export default function SupplierPaymentsClient({
                       <div className="flex justify-end gap-1">
                         {isAdmin && (
                           <>
-                            <button
-                              onClick={() => edit(r)}
-                              className={btnGhostCls}
-                              title="Edit"
-                            >
+                            <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
                               <Pencil size={14} />
                             </button>
                             <button
@@ -555,9 +503,7 @@ export default function SupplierPaymentsClient({
                   <td colSpan={3} className="px-3 py-2">
                     {shown.length} payment{shown.length === 1 ? "" : "s"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right text-neg">
-                    {formatPaise(total)}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right text-neg">{formatPaise(total)}</td>
                   <td className="tabular px-3 py-2 text-right text-pos">
                     {formatPaise(compromise)}
                   </td>
@@ -574,8 +520,7 @@ export default function SupplierPaymentsClient({
         <div className="mb-2 flex justify-between border-y border-black py-1.5 text-[12px]">
           <div>
             <strong>Supplier payments</strong>
-            {party ? ` · ${party}` : ""} · {from || fyLabel}{" "}
-            {to ? `to ${to}` : ""}
+            {party ? ` · ${party}` : ""} · {from || fyLabel} {to ? `to ${to}` : ""}
           </div>
           <div>
             Total: <strong>{formatPaise(total)}</strong>
@@ -584,18 +529,8 @@ export default function SupplierPaymentsClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Date",
-                "Supplier",
-                "Mode",
-                "Paid",
-                "Compromise",
-                "Balance after",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
+              {["Date", "Supplier", "Mode", "Paid", "Compromise", "Balance after"].map((h) => (
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
                   {h}
                 </th>
               ))}
@@ -605,9 +540,7 @@ export default function SupplierPaymentsClient({
             {shown.map((r) => (
               <tr key={`p${r.id}`}>
                 <td className="border border-black px-1.5 py-1">{r.payDate}</td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.supplier}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.supplier}</td>
                 <td className="border border-black px-1.5 py-1">
                   {r.paidBy === "owner" ? `Owner — ${r.mode}` : r.mode}
                 </td>

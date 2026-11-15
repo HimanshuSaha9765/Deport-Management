@@ -22,9 +22,10 @@ export default async function PaymentsPage() {
     p_depot: scope.depotId,
   });
   const runningBy = Object.fromEntries(
-    ((running ?? []) as { payment_id: number; running_paise: number }[]).map(
-      (r) => [r.payment_id, r.running_paise],
-    ),
+    ((running ?? []) as { payment_id: number; running_paise: number }[]).map((r) => [
+      r.payment_id,
+      r.running_paise,
+    ]),
   );
 
   const { data: payments } = await db

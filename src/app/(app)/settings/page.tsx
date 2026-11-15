@@ -13,10 +13,7 @@ export default async function SettingsPage() {
     { data: modes },
     { data: expCats },
   ] = await Promise.all([
-    db
-      .from("app_users")
-      .select("id, username, full_name, role, is_active")
-      .order("username"),
+    db.from("app_users").select("id, username, full_name, role, is_active").order("username"),
     db.from("depots").select("*").order("name"),
     db.from("user_depots").select("user_id, depot_id"),
     db.from("settings").select("*").eq("id", true).single(),
@@ -31,10 +28,7 @@ export default async function SettingsPage() {
 
   return (
     <SettingsClient
-      users={(users ?? []).map((u) => ({
-        ...u,
-        depotIds: depotsByUser[u.id] ?? [],
-      }))}
+      users={(users ?? []).map((u) => ({ ...u, depotIds: depotsByUser[u.id] ?? [] }))}
       depots={depots ?? []}
       settings={settings}
       modes={modes ?? []}

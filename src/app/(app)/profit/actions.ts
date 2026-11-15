@@ -37,8 +37,7 @@ export async function loadProfitRowsAction(input: {
 }): Promise<ProfitRowsResult> {
   try {
     const user = await requireUser();
-    if (user.role !== "admin")
-      return { ok: false, message: "Admin only.", rows: [], hasMore: false };
+    if (user.role !== "admin") return { ok: false, message: "Admin only.", rows: [], hasMore: false };
     const scope = await getScope(user);
     const { fyFromDate } = await import("@/lib/fy");
     const startYear = fyFromDate();

@@ -32,9 +32,7 @@ export function Banner({
   return (
     <div
       className={`rounded-md border px-3 py-2.5 text-[13px] ${
-        result.ok
-          ? "border-pos/30 bg-pos-soft text-pos"
-          : "border-neg/30 bg-neg-soft text-neg"
+        result.ok ? "border-pos/30 bg-pos-soft text-pos" : "border-neg/30 bg-neg-soft text-neg"
       }`}
     >
       <div className="flex items-start gap-2">
@@ -95,13 +93,9 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-medium text-ink-muted">
-        {label}
-      </span>
+      <span className="mb-1 block text-[11px] font-medium text-ink-muted">{label}</span>
       {children}
-      {hint && (
-        <span className="mt-0.5 block text-[10px] text-ink-subtle">{hint}</span>
-      )}
+      {hint && <span className="mt-0.5 block text-[10px] text-ink-subtle">{hint}</span>}
     </label>
   );
 }
@@ -119,9 +113,7 @@ export function PageHeader({
     <div className="flex flex-wrap items-end gap-3">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && (
-          <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p>
-        )}
+        {subtitle && <p className="mt-0.5 text-[13px] text-ink-muted">{subtitle}</p>}
       </div>
       <div className="ml-auto flex gap-2">{children}</div>
     </div>
@@ -149,11 +141,7 @@ export function Modal({
       >
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
           <h2 className="text-[14px] font-semibold">{title}</h2>
-          <button
-            onClick={onClose}
-            className="ml-auto text-ink-subtle hover:text-ink"
-            aria-label="Close"
-          >
+          <button onClick={onClose} className="ml-auto text-ink-subtle hover:text-ink" aria-label="Close">
             <X size={18} />
           </button>
         </div>
@@ -174,9 +162,7 @@ export function Empty({
 }) {
   return (
     <div className="py-8 text-center">
-      {title && (
-        <p className="text-[13px] font-medium text-ink-muted">{title}</p>
-      )}
+      {title && <p className="text-[13px] font-medium text-ink-muted">{title}</p>}
       {(text || hint) && (
         <p className="mt-0.5 text-[13px] text-ink-subtle">{text ?? hint}</p>
       )}
@@ -184,13 +170,7 @@ export function Empty({
   );
 }
 
-export function Pill({
-  tone,
-  children,
-}: {
-  tone: "pos" | "neg" | "warn" | "brand" | "muted";
-  children: React.ReactNode;
-}) {
+export function Pill({ tone, children }: { tone: "pos" | "neg" | "warn" | "brand" | "muted"; children: React.ReactNode }) {
   const map = {
     pos: "bg-pos-soft text-pos",
     neg: "bg-neg-soft text-neg",
@@ -198,11 +178,5 @@ export function Pill({
     brand: "bg-brand-soft text-brand",
     muted: "bg-bg text-ink-subtle",
   };
-  return (
-    <span
-      className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${map[tone]}`}
-    >
-      {children}
-    </span>
-  );
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${map[tone]}`}>{children}</span>;
 }

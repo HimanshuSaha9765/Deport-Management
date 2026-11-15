@@ -13,33 +13,25 @@ export default async function CashPage() {
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
 
-  const [
-    { data: book, error },
-    { data: summary },
-    { data: depot },
-    { data: cash },
-  ] = await Promise.all([
-    db.rpc("fn_cash_book", {
-      p_depot: scope.depotId,
-      p_from: fy.start,
-      p_to: fy.end,
-    }),
-    db.rpc("fn_cash_summary", {
-      p_depot: scope.depotId,
-      p_from: fy.start,
-      p_to: fy.end,
-    }),
-    db
-      .from("depots")
-      .select("name, company_name, address, phone")
-      .eq("id", scope.depotId)
-      .single(),
-    db
-      .from("depot_cash")
-      .select("opening_paise")
-      .eq("depot_id", scope.depotId)
-      .single(),
-  ]);
+  const [{ data: book, error }, { data: summary }, { data: depot }, { data: cash }] =
+    await Promise.all([
+      db.rpc("fn_cash_book", {
+        p_depot: scope.depotId,
+        p_from: fy.start,
+        p_to: fy.end,
+      }),
+      db.rpc("fn_cash_summary", {
+        p_depot: scope.depotId,
+        p_from: fy.start,
+        p_to: fy.end,
+      }),
+      db
+        .from("depots")
+        .select("name, company_name, address, phone")
+        .eq("id", scope.depotId)
+        .single(),
+      db.from("depot_cash").select("opening_paise").eq("depot_id", scope.depotId).single(),
+    ]);
 
   if (error) {
     return (

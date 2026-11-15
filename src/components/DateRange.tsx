@@ -71,16 +71,9 @@ export function KpiRow({
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((c) => (
-        <div
-          key={c.label}
-          className="rounded-lg border border-border bg-surface p-3"
-        >
-          <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
-            {c.label}
-          </div>
-          <div className={`tabular mt-1 text-lg font-medium ${c.tone ?? ""}`}>
-            {c.value}
-          </div>
+        <div key={c.label} className="rounded-lg border border-border bg-surface p-3">
+          <div className="text-[11px] uppercase tracking-wide text-ink-subtle">{c.label}</div>
+          <div className={`tabular mt-1 text-lg font-medium ${c.tone ?? ""}`}>{c.value}</div>
         </div>
       ))}
     </div>

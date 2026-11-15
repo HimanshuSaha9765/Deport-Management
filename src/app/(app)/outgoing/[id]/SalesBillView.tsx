@@ -78,19 +78,13 @@ export default function SalesBillView({
             bill.customerPhone ? ` · ${bill.customerPhone}` : ""
           } · stock shown as it stood on ${bill.billDate}`}
         >
-          <button
-            onClick={() => router.push("/outgoing")}
-            className={btnGhostCls}
-          >
+          <button onClick={() => router.push("/outgoing")} className={btnGhostCls}>
             <span className="inline-flex items-center gap-1.5">
               <ArrowLeft size={14} /> All bills
             </span>
           </button>
           {role === "admin" && (
-            <Link
-              href={`/outgoing/new?edit=${bill.id}`}
-              className={btnGhostCls}
-            >
+            <Link href={`/outgoing/new?edit=${bill.id}`} className={btnGhostCls}>
               <span className="inline-flex items-center gap-1.5">
                 <Pencil size={14} /> Edit
               </span>
@@ -106,16 +100,8 @@ export default function SalesBillView({
         <div className="grid gap-3 sm:grid-cols-5">
           {[
             { label: "Bill amount", value: formatPaise(bill.gross), tone: "" },
-            {
-              label: "Returned",
-              value: formatPaise(bill.returned),
-              tone: "text-ink-muted",
-            },
-            {
-              label: "Received",
-              value: formatPaise(bill.paid),
-              tone: "text-pos",
-            },
+            { label: "Returned", value: formatPaise(bill.returned), tone: "text-ink-muted" },
+            { label: "Received", value: formatPaise(bill.paid), tone: "text-pos" },
             {
               // credit from an unrefunded return, settling this bill without
               // cash ever changing hands — otherwise a cleared bill with no
@@ -130,16 +116,9 @@ export default function SalesBillView({
               tone: bill.due > 0 ? "text-neg" : "text-pos",
             },
           ].map((c) => (
-            <div
-              key={c.label}
-              className="rounded-lg border border-border bg-surface p-3"
-            >
-              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
-                {c.label}
-              </div>
-              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>
-                {c.value}
-              </div>
+            <div key={c.label} className="rounded-lg border border-border bg-surface p-3">
+              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">{c.label}</div>
+              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>{c.value}</div>
             </div>
           ))}
         </div>
@@ -156,44 +135,30 @@ export default function SalesBillView({
                 <th className="px-3 py-2 text-right font-medium">Pieces</th>
                 <th className="px-3 py-2 text-right font-medium">Rate</th>
                 <th className="px-3 py-2 text-right font-medium">Amount</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  Stock after
-                </th>
+                <th className="px-3 py-2 text-right font-medium">Stock after</th>
               </tr>
             </thead>
             <tbody>
               {lines.map((l) => (
                 <tr key={l.id} className="border-b border-border last:border-0">
                   <td className="px-3 py-2">{l.product}</td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.boxes || "—"}
-                  </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.piecesPerBox || "—"}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{l.boxes || "—"}</td>
+                  <td className="tabular px-3 py-2 text-right">{l.piecesPerBox || "—"}</td>
                   <td className="tabular px-3 py-2 text-right">
                     {l.cartons ? (
                       <>
                         {l.cartons}
                         {l.cartonGroup && (
-                          <span className="ml-1 text-[10px] text-brand">
-                            shared
-                          </span>
+                          <span className="ml-1 text-[10px] text-brand">shared</span>
                         )}
                       </>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.loose || "—"}
-                  </td>
-                  <td className="tabular px-3 py-2 text-right font-medium">
-                    {l.pieces}
-                  </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {formatPaise(l.rate)}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{l.loose || "—"}</td>
+                  <td className="tabular px-3 py-2 text-right font-medium">{l.pieces}</td>
+                  <td className="tabular px-3 py-2 text-right">{formatPaise(l.rate)}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
                     {formatPaise(l.amount)}
                   </td>
@@ -213,15 +178,11 @@ export default function SalesBillView({
                   {lines.length} line{lines.length === 1 ? "" : "s"}
                 </td>
                 <td colSpan={2}></td>
-                <td className="tabular px-3 py-2 text-right">
-                  {totalCartons || "—"}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{totalCartons || "—"}</td>
                 <td></td>
                 <td className="tabular px-3 py-2 text-right">{totalPieces}</td>
                 <td></td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(bill.gross)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(bill.gross)}</td>
                 <td></td>
               </tr>
             </tfoot>
@@ -240,12 +201,8 @@ export default function SalesBillView({
         {bill.showCompany !== false && (
           <div className="mb-4 text-center">
             <div className="text-[17px] font-bold">{bill.companyName}</div>
-            {bill.companyAddress && (
-              <div className="text-[11px]">{bill.companyAddress}</div>
-            )}
-            {bill.companyPhone && (
-              <div className="text-[11px]">{bill.companyPhone}</div>
-            )}
+            {bill.companyAddress && <div className="text-[11px]">{bill.companyAddress}</div>}
+            {bill.companyPhone && <div className="text-[11px]">{bill.companyPhone}</div>}
           </div>
         )}
 
@@ -255,41 +212,28 @@ export default function SalesBillView({
             {bill.customerPhone ? ` · ${bill.customerPhone}` : ""}
           </div>
           <div>
-            Bill No. <strong>{bill.billNo}</strong> &nbsp; Date:{" "}
-            <strong>{bill.billDate}</strong>
+            Bill No. <strong>{bill.billNo}</strong> &nbsp; Date: <strong>{bill.billDate}</strong>
           </div>
         </div>
 
         <table className="w-full border-collapse text-[12px]">
           <thead>
             <tr>
-              <th className="border border-black px-1.5 py-1 text-left font-semibold">
-                Sr No.
-              </th>
+              <th className="border border-black px-1.5 py-1 text-left font-semibold">Sr No.</th>
               <th className="border border-black px-1.5 py-1 text-left font-semibold">
                 Description
               </th>
-              <th className="border border-black px-1.5 py-1 text-right font-semibold">
-                Qty
-              </th>
-              <th className="border border-black px-1.5 py-1 text-right font-semibold">
-                Rate
-              </th>
-              <th className="border border-black px-1.5 py-1 text-right font-semibold">
-                Amount
-              </th>
+              <th className="border border-black px-1.5 py-1 text-right font-semibold">Qty</th>
+              <th className="border border-black px-1.5 py-1 text-right font-semibold">Rate</th>
+              <th className="border border-black px-1.5 py-1 text-right font-semibold">Amount</th>
             </tr>
           </thead>
           <tbody>
             {lines.map((l) => (
               <tr key={l.id}>
                 <td className="border border-black px-1.5 py-1">{l.sr}</td>
-                <td className="border border-black px-1.5 py-1">
-                  {l.description}
-                </td>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {l.pieces}
-                </td>
+                <td className="border border-black px-1.5 py-1">{l.description}</td>
+                <td className="border border-black px-1.5 py-1 text-right">{l.pieces}</td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {formatPaise(l.rate)}
                 </td>
@@ -299,10 +243,7 @@ export default function SalesBillView({
               </tr>
             ))}
             <tr>
-              <td
-                colSpan={4}
-                className="border border-black px-1.5 py-1 text-right font-bold"
-              >
+              <td colSpan={4} className="border border-black px-1.5 py-1 text-right font-bold">
                 Grand Total
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-bold">

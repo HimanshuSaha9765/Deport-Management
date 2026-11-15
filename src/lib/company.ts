@@ -11,16 +11,8 @@ export type Company = { name: string; address: string; show: boolean };
  */
 export async function getCompany(depotId: number): Promise<Company> {
   const [{ data: depot }, { data: settings }] = await Promise.all([
-    db
-      .from("depots")
-      .select("name, company_name, address")
-      .eq("id", depotId)
-      .single(),
-    db
-      .from("settings")
-      .select("print_company_header")
-      .eq("id", true)
-      .maybeSingle(),
+    db.from("depots").select("name, company_name, address").eq("id", depotId).single(),
+    db.from("settings").select("print_company_header").eq("id", true).maybeSingle(),
   ]);
 
   return {

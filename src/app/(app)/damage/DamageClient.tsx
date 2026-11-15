@@ -131,8 +131,7 @@ export default function DamageClient({
         if (!inRange(r.entryDate, from, to)) return false;
         if (!needle) return true;
         return (
-          r.product.toLowerCase().includes(needle) ||
-          r.note.toLowerCase().includes(needle)
+          r.product.toLowerCase().includes(needle) || r.note.toLowerCase().includes(needle)
         );
       })
       .sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.id - a.id);
@@ -209,17 +208,17 @@ export default function DamageClient({
         title="Damage & loss"
         subtitle={`Stock written off, with no bill behind it · ${fyLabel}`}
       >
-        <button
-          onClick={() => {
-            reset();
-            setOpen(true);
-          }}
-          className={btnCls}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Plus size={14} /> New entry
-          </span>
-        </button>
+                    <button
+            onClick={() => {
+              reset();
+              setOpen(true);
+            }}
+            className={btnCls}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Plus size={14} /> New entry
+            </span>
+          </button>
       </PageHeader>
 
       {result && <Banner result={result} onClose={() => setResult(null)} />}
@@ -227,11 +226,7 @@ export default function DamageClient({
       <KpiRow
         items={[
           { label: "Entries", value: String(shown.length) },
-          {
-            label: "Value written off",
-            value: formatPaise(totalValue),
-            tone: "text-neg",
-          },
+          { label: "Value written off", value: formatPaise(totalValue), tone: "text-neg" },
           { label: "Pieces lost", value: totalPieces.toLocaleString("en-IN") },
           { label: "Biggest cause", value: worstReason },
         ]}
@@ -273,10 +268,7 @@ export default function DamageClient({
                 placeholder="Select…"
                 options={[
                   { value: "", label: "Select…" },
-                  ...damageProducts.map((p) => ({
-                    value: String(p.id),
-                    label: p.name,
-                  })),
+                  ...damageProducts.map((p) => ({ value: String(p.id), label: p.name })),
                 ]}
               />
             </Field>
@@ -357,9 +349,7 @@ export default function DamageClient({
                 : "rounded-md border border-border bg-surface px-3 py-1.5 text-[12px] text-ink-muted hover:border-brand"
             }
           >
-            {t === "damage"
-              ? "Damage & loss"
-              : `Stock corrections (${corrections.length})`}
+            {t === "damage" ? "Damage & loss" : `Stock corrections (${corrections.length})`}
           </button>
         ))}
       </div>
@@ -367,10 +357,10 @@ export default function DamageClient({
       {tab === "correction" && (
         <div className="space-y-3">
           <div className="rounded-lg border border-border bg-surface px-3 py-2 text-[12px] text-ink-muted">
-            Use this when the <strong>wrong item was handed over</strong>.
-            Nothing was bought, sold or damaged — the shelf and the system
-            simply disagree. Take the pieces off the product that did not really
-            go out, and put them back on the one that did. No money moves, ever.
+            Use this when the <strong>wrong item was handed over</strong>. Nothing was bought,
+            sold or damaged — the shelf and the system simply disagree. Take the pieces off the
+            product that did not really go out, and put them back on the one that did. No money
+            moves, ever.
           </div>
 
           <div className="flex justify-end">
@@ -438,10 +428,7 @@ export default function DamageClient({
                     placeholder="Select…"
                     options={[
                       { value: "", label: "Select…" },
-                      ...correctionProducts.map((p) => ({
-                        value: String(p.id),
-                        label: p.name,
-                      })),
+                      ...correctionProducts.map((p) => ({ value: String(p.id), label: p.name })),
                     ]}
                   />
                 </Field>
@@ -460,9 +447,7 @@ export default function DamageClient({
                 <Field label="Pieces *">
                   <input
                     value={cPieces}
-                    onChange={(e) =>
-                      setCPieces(e.target.value.replace(/[^0-9]/g, ""))
-                    }
+                    onChange={(e) => setCPieces(e.target.value.replace(/[^0-9]/g, ""))}
                     placeholder="10"
                     className={`${inputCls} text-right`}
                   />
@@ -492,10 +477,7 @@ export default function DamageClient({
                   )}
                 </span>
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => setCOpen(false)}
-                    className={btnGhostCls}
-                  >
+                  <button onClick={() => setCOpen(false)} className={btnGhostCls}>
                     Cancel
                   </button>
                   <button
@@ -546,27 +528,19 @@ export default function DamageClient({
                     <th className="px-3 py-2 font-medium">Direction</th>
                     <th className="px-3 py-2 text-right font-medium">Pieces</th>
                     <th className="px-3 py-2 font-medium">Why</th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      Actions
-                    </th>
+                    <th className="px-3 py-2 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {corrections.map((c) => (
                     <tr key={c.id} className="hover:bg-surface-2">
-                      <td className="tabular whitespace-nowrap px-3 py-2">
-                        {c.date}
-                      </td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {c.category || "—"}
-                      </td>
+                      <td className="tabular whitespace-nowrap px-3 py-2">{c.date}</td>
+                      <td className="px-3 py-2 text-ink-muted">{c.category || "—"}</td>
                       <td className="px-3 py-2">{c.product}</td>
                       <td className="px-3 py-2">
                         <span
                           className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                            c.pieces > 0
-                              ? "bg-pos-soft text-pos"
-                              : "bg-neg-soft text-neg"
+                            c.pieces > 0 ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"
                           }`}
                         >
                           {c.pieces > 0 ? "in" : "out"}
@@ -606,9 +580,7 @@ export default function DamageClient({
                                     )
                                   )
                                     start(async () => {
-                                      const res = await deleteCorrectionAction(
-                                        c.id,
-                                      );
+                                      const res = await deleteCorrectionAction(c.id);
                                       setResult(res);
                                       if (res.ok) router.refresh();
                                     });
@@ -632,141 +604,123 @@ export default function DamageClient({
       )}
 
       {tab === "damage" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="relative min-w-[200px] flex-1">
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-              />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search product or note"
-                className={`${inputCls} pl-8`}
-              />
-            </div>
-
-            <select
-              value={cat}
-              onChange={(e) => setCat(e.target.value)}
-              className={inputCls}
-            >
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={reasonF}
-              onChange={(e) => setReasonF(e.target.value)}
-              className={inputCls}
-            >
-              <option value="">Any reason</option>
-              {REASONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-
-            <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
-          </div>
-
-          {shown.length === 0 ? (
-            <Empty
-              title="Nothing written off"
-              hint="Record breakages and shortages here so stock on screen matches stock in the godown."
-            />
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-              <table className="w-full min-w-[720px] text-[13px]">
-                <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
-                  <tr>
-                    <th className="px-3 py-2 font-medium">Date</th>
-                    <th className="px-3 py-2 font-medium">Product</th>
-                    <th className="px-3 py-2 font-medium">Reason</th>
-                    <th className="px-3 py-2 text-right font-medium">Pieces</th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      Value at cost
-                    </th>
-                    <th className="px-3 py-2 font-medium">Note</th>
-                    <th className="px-3 py-2 text-right font-medium">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {shown.map((r) => (
-                    <tr key={r.id} className="hover:bg-surface-2">
-                      <td className="tabular whitespace-nowrap px-3 py-2">
-                        {r.entryDate}
-                      </td>
-                      <td className="px-3 py-2">{r.product}</td>
-                      <td className="px-3 py-2 capitalize">{r.reason}</td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {r.pieces}
-                      </td>
-                      <td className="tabular px-3 py-2 text-right font-medium text-neg">
-                        {formatPaise(r.value)}
-                      </td>
-                      <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
-                        {r.note || "—"}
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex justify-end gap-1">
-                          {isAdmin && (
-                            <>
-                              <button
-                                onClick={() => edit(r)}
-                                className={btnGhostCls}
-                                title="Edit"
-                              >
-                                <Pencil size={14} />
-                              </button>
-                              <button
-                                onClick={() => remove(r)}
-                                disabled={pending}
-                                className={btnGhostCls}
-                                title="Delete"
-                              >
-                                <Trash2 size={14} className="text-neg" />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t border-border bg-surface-2 text-[12px] font-medium">
-                  <tr>
-                    <td colSpan={3} className="px-3 py-2">
-                      {shown.length} entr{shown.length === 1 ? "y" : "ies"}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {totalPieces}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right text-neg">
-                      {formatPaise(totalValue)}
-                    </td>
-                    <td colSpan={2} />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
+      <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <Search
+            size={14}
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
+          />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search product or note"
+            className={`${inputCls} pl-8`}
+          />
         </div>
+
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className={inputCls}>
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={reasonF}
+          onChange={(e) => setReasonF(e.target.value)}
+          className={inputCls}
+      >
+          <option value="">Any reason</option>
+          {REASONS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} />
+      </div>
+
+      {shown.length === 0 ? (
+        <Empty
+          title="Nothing written off"
+          hint="Record breakages and shortages here so stock on screen matches stock in the godown."
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <table className="w-full min-w-[720px] text-[13px]">
+            <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">Date</th>
+                <th className="px-3 py-2 font-medium">Product</th>
+                <th className="px-3 py-2 font-medium">Reason</th>
+                <th className="px-3 py-2 text-right font-medium">Pieces</th>
+                <th className="px-3 py-2 text-right font-medium">Value at cost</th>
+                <th className="px-3 py-2 font-medium">Note</th>
+                <th className="px-3 py-2 text-right font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {shown.map((r) => (
+                <tr key={r.id} className="hover:bg-surface-2">
+                  <td className="tabular whitespace-nowrap px-3 py-2">{r.entryDate}</td>
+                  <td className="px-3 py-2">{r.product}</td>
+                  <td className="px-3 py-2 capitalize">{r.reason}</td>
+                  <td className="tabular px-3 py-2 text-right">{r.pieces}</td>
+                  <td className="tabular px-3 py-2 text-right font-medium text-neg">
+                    {formatPaise(r.value)}
+                  </td>
+                  <td className="max-w-[220px] truncate px-3 py-2 text-ink-muted">
+                    {r.note || "—"}
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex justify-end gap-1">
+                      {isAdmin && (
+                        <>
+                          <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            onClick={() => remove(r)}
+                            disabled={pending}
+                            className={btnGhostCls}
+                            title="Delete"
+                          >
+                            <Trash2 size={14} className="text-neg" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="border-t border-border bg-surface-2 text-[12px] font-medium">
+              <tr>
+                <td colSpan={3} className="px-3 py-2">
+                  {shown.length} entr{shown.length === 1 ? "y" : "ies"}
+                </td>
+                <td className="tabular px-3 py-2 text-right">{totalPieces}</td>
+                <td className="tabular px-3 py-2 text-right text-neg">
+                  {formatPaise(totalValue)}
+                </td>
+                <td colSpan={2} />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+
+      </div>
       )}
 
       <p className="flex items-start gap-1.5 text-[11px] text-ink-subtle">
         <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-        Written off at average purchase cost, not at a selling price, so the
-        loss is what the goods actually cost you. No customer or bill is
-        involved — for goods sent back use{" "}
+        Written off at average purchase cost, not at a selling price, so the loss is what the
+        goods actually cost you. No customer or bill is involved — for goods sent back use{" "}
         <Link href="/returns" className="underline">
           returns
         </Link>

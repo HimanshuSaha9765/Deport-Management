@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 export type SearchOption = { value: string; label: string };
@@ -73,9 +67,7 @@ export default function SearchableSelect({
   const selected = options.find((o) => o.value === value) ?? null;
 
   const sorted = useMemo(() => {
-    const base = keepOrder
-      ? [...options]
-      : [...options].sort((a, b) => a.label.localeCompare(b.label));
+    const base = keepOrder ? [...options] : [...options].sort((a, b) => a.label.localeCompare(b.label));
     // the blank choice ("Choose…" / "All") sits on top, like a native select
     const blanks = base.filter((o) => o.value === "");
     const rest = base.filter((o) => o.value !== "");
@@ -87,9 +79,7 @@ export default function SearchableSelect({
     if (!q) return sorted;
     const lower = sorted.map((o) => ({ opt: o, lab: o.label.toLowerCase() }));
     const starts = lower.filter((x) => x.lab.startsWith(q)).map((x) => x.opt);
-    const rest = lower
-      .filter((x) => !x.lab.startsWith(q) && x.lab.includes(q))
-      .map((x) => x.opt);
+    const rest = lower.filter((x) => !x.lab.startsWith(q) && x.lab.includes(q)).map((x) => x.opt);
     return [...starts, ...rest];
   }, [sorted, typed]);
 
@@ -132,12 +122,7 @@ export default function SearchableSelect({
     place();
     updateTyped(""); // the old name clears itself — no manual deleting
     touchedRef.current = false; // plain Tab-through must not pick anything
-    setHi(
-      Math.max(
-        0,
-        sorted.findIndex((o) => o.value === value),
-      ),
-    );
+    setHi(Math.max(0, sorted.findIndex((o) => o.value === value)));
     setOpen(true);
   }
 
@@ -165,11 +150,7 @@ export default function SearchableSelect({
     if (!open) return;
     function onDoc(e: MouseEvent) {
       const t = e.target as Node;
-      if (
-        !listRef.current?.contains(t) &&
-        inputRef.current &&
-        !inputRef.current.contains(t as Node)
-      ) {
+      if (!listRef.current?.contains(t) && inputRef.current && !inputRef.current.contains(t as Node)) {
         close();
       }
     }
@@ -207,9 +188,7 @@ export default function SearchableSelect({
     // words one by one and wrap. The box keeps showing the single letter.
     if (prev !== "" && v === prev + prev.slice(-1)) {
       const L = prev.toLowerCase();
-      const startsList = shown.filter((o) =>
-        o.label.toLowerCase().startsWith(L),
-      );
+      const startsList = shown.filter((o) => o.label.toLowerCase().startsWith(L));
       const cycleList = startsList.length > 0 ? startsList : shown;
       if (cycleList.length > 0) {
         const cur = shown[hi]?.value;
@@ -233,20 +212,11 @@ export default function SearchableSelect({
     }
   }
 
-  const listWidth = rect
-    ? Math.min(Math.max(rect.width, 220), window.innerWidth - 12)
-    : 220;
-  const listLeft = rect
-    ? Math.min(rect.left, window.innerWidth - listWidth - 6)
-    : 0;
+  const listWidth = rect ? Math.min(Math.max(rect.width, 220), window.innerWidth - 12) : 220;
+  const listLeft = rect ? Math.min(rect.left, window.innerWidth - listWidth - 6) : 0;
   const listStyle: CSSProperties = rect
     ? rect.above
-      ? {
-          position: "fixed",
-          bottom: rect.bottom,
-          left: listLeft,
-          width: listWidth,
-        }
+      ? { position: "fixed", bottom: rect.bottom, left: listLeft, width: listWidth }
       : { position: "fixed", top: rect.top, left: listLeft, width: listWidth }
     : {};
 
@@ -262,7 +232,7 @@ export default function SearchableSelect({
         autoComplete="off"
         className={className}
         // closed -> the chosen name, full size. Open -> empty, ready to type.
-        value={open ? typed : (selected?.label ?? "")}
+        value={open ? typed : selected?.label ?? ""}
         placeholder={open && selected ? "Type to change…" : placeholder}
         onMouseDown={() => {
           // every click recomputes and (re)opens — a dead state is impossible
@@ -336,16 +306,12 @@ export default function SearchableSelect({
               {shown.map((o, i) => (
                 <li
                   key={o.value || "(none)"}
-                  onMouseDown={
-                    (e) => e.preventDefault() /* keep focus so click lands */
-                  }
+                  onMouseDown={(e) => e.preventDefault() /* keep focus so click lands */}
                   onClick={() => pick(o)}
                   onMouseEnter={() => setHi(i)}
                   className={[
                     "cursor-pointer px-3 py-2 text-[14px] sm:py-1.5 sm:text-[13px]",
-                    i === hi
-                      ? "bg-brand-soft text-brand"
-                      : "text-ink hover:bg-bg",
+                    i === hi ? "bg-brand-soft text-brand" : "text-ink hover:bg-bg",
                     o.value === value ? "font-medium" : "",
                   ].join(" ")}
                 >

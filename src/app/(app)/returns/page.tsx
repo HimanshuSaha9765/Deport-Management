@@ -29,8 +29,8 @@ export default async function ReturnsPage() {
     billNo: (r.bill_no as string) ?? "",
     billDate: r.bill_date as string,
     total: (r.total_paise as number) ?? 0,
-    refund: (r.refund_paise as number) ?? 0,
-    credit: (r.credit_paise as number) ?? 0,
+        refund: (r.refund_paise as number) ?? 0,
+        credit: (r.credit_paise as number) ?? 0,
     pieces: (r.pieces as number) ?? 0,
     lineCount: (r.line_count as number) ?? 0,
     note: (r.note as string) ?? "",
@@ -46,8 +46,7 @@ export default async function ReturnsPage() {
         <strong>Could not load this page.</strong>
         <div className="mt-1 font-mono text-[11px]">{error.message}</div>
         <div className="mt-1 text-ink-muted">
-          If this mentions a missing relation, run the latest SQL migration in
-          Supabase.
+          If this mentions a missing relation, run the latest SQL migration in Supabase.
         </div>
       </div>
     );

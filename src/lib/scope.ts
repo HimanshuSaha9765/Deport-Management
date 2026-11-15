@@ -37,9 +37,7 @@ export const getAllowedDepots = cache(async (user: SessionUser) => {
   const { data } =
     user.role === "admin"
       ? await base.order("name")
-      : await base
-          .in("id", user.depotIds.length ? user.depotIds : [-1])
-          .order("name");
+      : await base.in("id", user.depotIds.length ? user.depotIds : [-1]).order("name");
   return data ?? [];
 });
 
@@ -60,3 +58,4 @@ export async function getScope(user: SessionUser): Promise<Scope> {
     fy,
   };
 }
+

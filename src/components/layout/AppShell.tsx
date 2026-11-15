@@ -63,11 +63,7 @@ export default function AppShell({
   return (
     <div className="app-shell flex h-screen overflow-hidden">
       <IdleLogout minutes={idleMinutes} />
-      <Sidebar
-        role={user.role}
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-      />
+      <Sidebar role={user.role} open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
@@ -83,9 +79,7 @@ export default function AppShell({
           alerts={alerts}
           countAlerts={countAlerts}
         />
-        <main
-          className={`flex-1 overflow-y-auto p-4 sm:p-6 ${pending ? "opacity-60" : ""}`}
-        >
+        <main className={`flex-1 overflow-y-auto p-4 sm:p-6 ${pending ? "opacity-60" : ""}`}>
           {children}
         </main>
       </div>

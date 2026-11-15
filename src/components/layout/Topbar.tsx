@@ -120,9 +120,7 @@ export default function Topbar({
               : `Notifications, ${count.total} waiting`
           }
           title={
-            count.total === 0
-              ? "Nothing needs you"
-              : `${count.total} wanting attention`
+            count.total === 0 ? "Nothing needs you" : `${count.total} wanting attention`
           }
         >
           <Bell size={18} />
@@ -145,29 +143,19 @@ export default function Topbar({
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold uppercase text-brand">
               {user.username.slice(0, 2)}
             </div>
-            <span className="hidden text-[13px] font-medium sm:inline">
-              {user.username}
-            </span>
-            <ChevronDown
-              size={14}
-              className="hidden text-ink-subtle sm:inline"
-            />
+            <span className="hidden text-[13px] font-medium sm:inline">{user.username}</span>
+            <ChevronDown size={14} className="hidden text-ink-subtle sm:inline" />
           </button>
 
           {open && (
             <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setOpen(false)}
-              />
+              <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
               <div className="absolute right-0 z-20 mt-1 w-52 rounded-md border border-border bg-surface py-1 shadow-lg">
                 <div className="border-b border-border px-3 py-2">
                   <div className="truncate text-[13px] font-medium">
                     {user.fullName || user.username}
                   </div>
-                  <div className="text-[11px] capitalize text-ink-subtle">
-                    {user.role}
-                  </div>
+                  <div className="text-[11px] capitalize text-ink-subtle">{user.role}</div>
                 </div>
                 <form action={logoutAction}>
                   <button

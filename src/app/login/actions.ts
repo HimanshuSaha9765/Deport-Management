@@ -49,9 +49,7 @@ export async function loginAction(
   // the login, because locking everybody out of their own business over a
   // missing migration is the worse failure. The attempt is still recorded.
   if (!gateError) {
-    const gate = (
-      gateRows as { locked: boolean; seconds_left: number }[] | null
-    )?.[0];
+    const gate = (gateRows as { locked: boolean; seconds_left: number }[] | null)?.[0];
     if (gate?.locked) {
       return { error: waitMessage(Number(gate.seconds_left ?? 900)) };
     }
@@ -93,8 +91,7 @@ export async function loginAction(
     .from("app_users")
     .update({ last_seen_at: new Date().toISOString() })
     .eq("id", data.user.id);
-  if (seenErr)
-    console.error("[login] could not reset last_seen_at:", seenErr.message);
+  if (seenErr) console.error("[login] could not reset last_seen_at:", seenErr.message);
 
   redirect("/");
 }

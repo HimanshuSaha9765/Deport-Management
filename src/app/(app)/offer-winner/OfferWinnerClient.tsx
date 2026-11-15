@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Search, Trash2, Trophy } from "lucide-react";
-import {
-  Empty,
-  Field,
-  PageHeader,
-  btnCls,
-  btnGhostCls,
-  inputCls,
-} from "@/components/ui";
+import { Empty, Field, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { formatPaise, toPaise } from "@/lib/money";
 import { KpiRow } from "@/components/DateRange";
 import PrintHeader from "@/components/PrintHeader";
@@ -31,48 +24,12 @@ type Row = {
 type Tier = { id: string; label: string; amountPaise: number; colour: string };
 
 /** Named colours, so a tier reads the same on screen, in print and in talk. */
-const COLOURS: {
-  id: string;
-  label: string;
-  swatch: string;
-  row: string;
-  text: string;
-}[] = [
-  {
-    id: "green",
-    label: "Green",
-    swatch: "#15803d",
-    row: "bg-pos-soft/50",
-    text: "text-pos",
-  },
-  {
-    id: "blue",
-    label: "Blue",
-    swatch: "#2563eb",
-    row: "bg-brand-soft/60",
-    text: "text-brand",
-  },
-  {
-    id: "gold",
-    label: "Gold",
-    swatch: "#b45309",
-    row: "bg-warn-soft/60",
-    text: "text-warn",
-  },
-  {
-    id: "purple",
-    label: "Purple",
-    swatch: "#7c3aed",
-    row: "bg-bg",
-    text: "text-ink",
-  },
-  {
-    id: "red",
-    label: "Red",
-    swatch: "#dc2626",
-    row: "bg-neg-soft/50",
-    text: "text-neg",
-  },
+const COLOURS: { id: string; label: string; swatch: string; row: string; text: string }[] = [
+  { id: "green", label: "Green", swatch: "#15803d", row: "bg-pos-soft/50", text: "text-pos" },
+  { id: "blue", label: "Blue", swatch: "#2563eb", row: "bg-brand-soft/60", text: "text-brand" },
+  { id: "gold", label: "Gold", swatch: "#b45309", row: "bg-warn-soft/60", text: "text-warn" },
+  { id: "purple", label: "Purple", swatch: "#7c3aed", row: "bg-bg", text: "text-ink" },
+  { id: "red", label: "Red", swatch: "#dc2626", row: "bg-neg-soft/50", text: "text-neg" },
 ];
 
 const STORE_KEY = "offer-winner-tiers";
@@ -89,7 +46,7 @@ export default function OfferWinnerClient({
   from: string;
   to: string;
   earliest: string;
-  company: { name: string; address: string; show?: boolean };
+  company: { name: string; address: string ; show?: boolean };
 }) {
   const router = useRouter();
 
@@ -120,11 +77,7 @@ export default function OfferWinnerClient({
       const rawRange = localStorage.getItem(RANGE_KEY);
       if (rawRange) {
         const saved = JSON.parse(rawRange) as { from?: string; to?: string };
-        if (
-          saved.from &&
-          saved.to &&
-          (saved.from !== from || saved.to !== to)
-        ) {
+        if (saved.from && saved.to && (saved.from !== from || saved.to !== to)) {
           setDFrom(saved.from);
           setDTo(saved.to);
           router.replace(`/offer-winner?from=${saved.from}&to=${saved.to}`);
@@ -150,10 +103,7 @@ export default function OfferWinnerClient({
   }, [from, to, restored]);
 
   /** Highest tier the customer clears, or null. Ranked by amount, biggest first. */
-  const ranked = useMemo(
-    () => [...tiers].sort((a, b) => b.amountPaise - a.amountPaise),
-    [tiers],
-  );
+  const ranked = useMemo(() => [...tiers].sort((a, b) => b.amountPaise - a.amountPaise), [tiers]);
 
   function tierFor(r: Row): Tier | null {
     if (!r.allClear) return null;
@@ -172,10 +122,7 @@ export default function OfferWinnerClient({
 
   const winners = shown.filter((r) => tierFor(r));
   const windowTotal = shown.reduce((s, r) => s + r.windowBilled, 0);
-  const stillOwed = shown.reduce(
-    (s, r) => s + r.windowPending + r.beforePending,
-    0,
-  );
+  const stillOwed = shown.reduce((s, r) => s + r.windowPending + r.beforePending, 0);
 
   function apply() {
     localStorage.setItem(RANGE_KEY, JSON.stringify({ from: dFrom, to: dTo }));
@@ -198,8 +145,7 @@ export default function OfferWinnerClient({
     setTAmount("");
   }
 
-  const colourOf = (id: string) =>
-    COLOURS.find((c) => c.id === id) ?? COLOURS[0];
+  const colourOf = (id: string) => COLOURS.find((c) => c.id === id) ?? COLOURS[0];
 
   return (
     <div className="space-y-4">
@@ -237,9 +183,9 @@ export default function OfferWinnerClient({
             Apply
           </button>
           <p className="pb-2 text-[11px] text-ink-subtle">
-            Earlier dues are counted from <strong>{earliest}</strong> — the
-            start of the financial year this window begins in, so a window
-            crossing 31 March still sees last year&rsquo;s bills.
+            Earlier dues are counted from <strong>{earliest}</strong> — the start of the
+            financial year this window begins in, so a window crossing 31 March still sees
+            last year&rsquo;s bills.
           </p>
         </div>
 
@@ -292,9 +238,7 @@ export default function OfferWinnerClient({
                   />
                   {t.label} from {formatPaise(t.amountPaise)}
                   <button
-                    onClick={() =>
-                      setTiers((x) => x.filter((y) => y.id !== t.id))
-                    }
+                    onClick={() => setTiers((x) => x.filter((y) => y.id !== t.id))}
                     className="text-ink-subtle hover:text-neg"
                   >
                     <Trash2 size={12} />
@@ -306,9 +250,9 @@ export default function OfferWinnerClient({
 
           {tiers.length === 0 && (
             <p className="mt-2 text-[11px] text-ink-subtle">
-              Add at least one tier. A customer wins the highest tier their
-              purchases in the window reach — but only if every bill in the
-              window is paid and nothing is pending from before.
+              Add at least one tier. A customer wins the highest tier their purchases in the
+              window reach — but only if every bill in the window is paid and nothing is
+              pending from before.
             </p>
           )}
         </div>
@@ -316,17 +260,9 @@ export default function OfferWinnerClient({
         <KpiRow
           items={[
             { label: "Customers", value: String(shown.length) },
-            {
-              label: "Winners",
-              value: String(winners.length),
-              tone: "text-pos",
-            },
+            { label: "Winners", value: String(winners.length), tone: "text-pos" },
             { label: "Bought in window", value: formatPaise(windowTotal) },
-            {
-              label: "Still owed",
-              value: formatPaise(stillOwed),
-              tone: "text-neg",
-            },
+            { label: "Still owed", value: formatPaise(stillOwed), tone: "text-neg" },
           ]}
         />
 
@@ -354,34 +290,19 @@ export default function OfferWinnerClient({
         </div>
 
         {shown.length === 0 ? (
-          <Empty
-            title="Nobody bought in this window"
-            hint="Widen the dates above."
-          />
+          <Empty title="Nobody bought in this window" hint="Widen the dates above." />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border bg-surface">
             <table className="w-full min-w-[1040px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
                   <th className="px-3 py-2 font-medium">Customer</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Bought before
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Paid before
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Pending before
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Bought in window
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Paid in window
-                  </th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Remaining
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Bought before</th>
+                  <th className="px-3 py-2 text-right font-medium">Paid before</th>
+                  <th className="px-3 py-2 text-right font-medium">Pending before</th>
+                  <th className="px-3 py-2 text-right font-medium">Bought in window</th>
+                  <th className="px-3 py-2 text-right font-medium">Paid in window</th>
+                  <th className="px-3 py-2 text-right font-medium">Remaining</th>
                   <th className="px-3 py-2 font-medium">Offer</th>
                 </tr>
               </thead>
@@ -394,9 +315,7 @@ export default function OfferWinnerClient({
                       <td className="px-3 py-2">
                         <div className="font-medium">{r.name}</div>
                         {r.phone && (
-                          <div className="text-[11px] text-ink-subtle">
-                            {r.phone}
-                          </div>
+                          <div className="text-[11px] text-ink-subtle">{r.phone}</div>
                         )}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-ink-muted">
@@ -407,9 +326,7 @@ export default function OfferWinnerClient({
                       </td>
                       <td
                         className={`tabular px-3 py-2 text-right ${
-                          r.beforePending > 0
-                            ? "font-medium text-neg"
-                            : "text-ink-subtle"
+                          r.beforePending > 0 ? "font-medium text-neg" : "text-ink-subtle"
                         }`}
                       >
                         {r.beforePending ? formatPaise(r.beforePending) : "—"}
@@ -422,9 +339,7 @@ export default function OfferWinnerClient({
                       </td>
                       <td
                         className={`tabular px-3 py-2 text-right ${
-                          r.windowPending > 0
-                            ? "font-medium text-neg"
-                            : "text-ink-subtle"
+                          r.windowPending > 0 ? "font-medium text-neg" : "text-ink-subtle"
                         }`}
                       >
                         {r.windowPending ? formatPaise(r.windowPending) : "—"}
@@ -471,18 +386,10 @@ export default function OfferWinnerClient({
           <thead>
             <tr>
               {[
-                "Customer",
-                "Bought before",
-                "Pending before",
-                "Bought in window",
-                "Paid in window",
-                "Remaining",
-                "Offer",
+                "Customer", "Bought before", "Pending before", "Bought in window",
+                "Paid in window", "Remaining", "Offer",
               ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
                   {h}
                 </th>
               ))}

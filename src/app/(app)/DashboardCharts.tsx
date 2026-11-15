@@ -30,17 +30,16 @@ export default function DashboardCharts({
           <h2 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
             Sales by month
           </h2>
-          {lastWithData?.growth !== null &&
-            lastWithData?.growth !== undefined && (
-              <span
-                className={`text-[12px] font-medium ${
-                  lastWithData.growth < 0 ? "text-neg" : "text-pos"
-                }`}
-              >
-                {lastWithData.growth > 0 ? "+" : ""}
-                {lastWithData.growth}% on the month before
-              </span>
-            )}
+          {lastWithData?.growth !== null && lastWithData?.growth !== undefined && (
+            <span
+              className={`text-[12px] font-medium ${
+                lastWithData.growth < 0 ? "text-neg" : "text-pos"
+              }`}
+            >
+              {lastWithData.growth > 0 ? "+" : ""}
+              {lastWithData.growth}% on the month before
+            </span>
+          )}
         </div>
         {mom.every((m) => m.sales === 0) ? (
           <Empty text={`No sales recorded in ${fyLabel} yet.`} />
@@ -58,9 +57,7 @@ export default function DashboardCharts({
         </h2>
         <div className="flex flex-wrap items-center gap-4">
           <Pie slices={expenses} format={formatPaise} />
-          {expenses.length > 0 && (
-            <PieLegend slices={expenses} format={formatPaise} />
-          )}
+          {expenses.length > 0 && <PieLegend slices={expenses} format={formatPaise} />}
         </div>
       </section>
     </div>

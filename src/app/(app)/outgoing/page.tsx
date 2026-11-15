@@ -11,19 +11,18 @@ export default async function OutgoingPage() {
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
 
-  const [{ data: bills }, { data: cartonRows }, { data: customers }] =
-    await Promise.all([
-      db
-        .from("v_sales_bill_list")
-        .select("*")
-        .eq("depot_id", scope.depotId)
-        .gte("bill_date", fy.start)
-        .lte("bill_date", fy.end)
-        .order("bill_date", { ascending: false })
-        .order("id", { ascending: false }),
-      db.from("v_sales_bill_cartons").select("bill_id, cartons"),
-      db.from("customers").select("id, name").eq("depot_id", scope.depotId),
-    ]);
+  const [{ data: bills }, { data: cartonRows }, { data: customers }] = await Promise.all([
+    db
+      .from("v_sales_bill_list")
+      .select("*")
+      .eq("depot_id", scope.depotId)
+      .gte("bill_date", fy.start)
+      .lte("bill_date", fy.end)
+      .order("bill_date", { ascending: false })
+      .order("id", { ascending: false }),
+    db.from("v_sales_bill_cartons").select("bill_id, cartons"),
+    db.from("customers").select("id, name").eq("depot_id", scope.depotId),
+  ]);
 
   // outstanding never expires with the year, so these two are deliberately
   // read across every year rather than the selected one
@@ -37,9 +36,7 @@ export default async function OutgoingPage() {
     .filter((b) => b.status === "overdue")
     .reduce((s, b) => s + b.due_paise, 0);
 
-  const nameBy = Object.fromEntries(
-    (customers ?? []).map((c) => [c.id, c.name]),
-  );
+  const nameBy = Object.fromEntries((customers ?? []).map((c) => [c.id, c.name]));
   const cartonsBy = Object.fromEntries(
     (cartonRows ?? []).map((c) => [c.bill_id, Number(c.cartons) || 0]),
   );

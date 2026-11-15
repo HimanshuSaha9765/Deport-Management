@@ -58,9 +58,7 @@ export default async function ProductRecordPage({
         material: product.material,
         code: product.code,
       })}
-      category={
-        (product.categories as unknown as { name: string } | null)?.name ?? "—"
-      }
+      category={(product.categories as unknown as { name: string } | null)?.name ?? "—"}
       depotName={scope.depotName}
       fyLabel={`${scope.fy}-${String(scope.fy + 1).slice(2)}`}
       openingStock={Number(opening ?? 0)}

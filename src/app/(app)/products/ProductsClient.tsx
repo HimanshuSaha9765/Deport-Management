@@ -109,46 +109,24 @@ export default function ProductsClient({
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (
-      products
-        .filter((p) =>
-          status === "all"
-            ? true
-            : status === "inactive"
-              ? !p.isActive
-              : p.isActive,
-        )
-        .filter((p) => (catFilter ? String(p.categoryId) === catFilter : true))
-        .filter((p) => (onlyStockedHere ? p.stockedHere : true))
-        .filter((p) => (bandFilter ? p.band === bandFilter : true))
-        .filter((p) =>
-          q
-            ? `${catName[p.categoryId] ?? ""} ${buildProductName(toAttrs(p))}`
-                .toLowerCase()
-                .includes(q)
-            : true,
-        )
-        // default order: category, then product name, both alphabetical —
-        // the way a paper catalogue is read
-        .sort(
-          (a, b) =>
-            (catName[a.categoryId] ?? "").localeCompare(
-              catName[b.categoryId] ?? "",
-            ) ||
-            buildProductName(toAttrs(a)).localeCompare(
-              buildProductName(toAttrs(b)),
-            ),
-        )
-    );
-  }, [
-    products,
-    search,
-    catFilter,
-    status,
-    onlyStockedHere,
-    bandFilter,
-    catName,
-  ]);
+    return products
+      .filter((p) => (status === "all" ? true : status === "inactive" ? !p.isActive : p.isActive))
+      .filter((p) => (catFilter ? String(p.categoryId) === catFilter : true))
+      .filter((p) => (onlyStockedHere ? p.stockedHere : true))
+      .filter((p) => (bandFilter ? p.band === bandFilter : true))
+      .filter((p) =>
+        q
+          ? `${catName[p.categoryId] ?? ""} ${buildProductName(toAttrs(p))}`.toLowerCase().includes(q)
+          : true,
+      )
+      // default order: category, then product name, both alphabetical —
+      // the way a paper catalogue is read
+      .sort(
+        (a, b) =>
+          (catName[a.categoryId] ?? "").localeCompare(catName[b.categoryId] ?? "") ||
+          buildProductName(toAttrs(a)).localeCompare(buildProductName(toAttrs(b))),
+      );
+  }, [products, search, catFilter, status, onlyStockedHere, bandFilter, catName]);
 
   const stockedCount = products.filter((p) => p.stockedHere).length;
   const lowItems = products.filter((p) => p.band === "low");
@@ -156,21 +134,14 @@ export default function ProductsClient({
   const lowPieces = lowItems.reduce((s2, p) => s2 + p.stock, 0);
 
   /* print totals describe exactly the rows being printed */
-  const printPieces = rows.reduce(
-    (s2, p) => s2 + (p.stockedHere ? p.stock : 0),
-    0,
-  );
+  const printPieces = rows.reduce((s2, p) => s2 + (p.stockedHere ? p.stock : 0), 0);
   const printValue = rows.reduce(
     (s2, p) => s2 + (p.stockedHere ? p.stock * (p.avgBuy ?? 0) : 0),
     0,
   );
 
   const statusLabel =
-    status === "active"
-      ? "Active only"
-      : status === "inactive"
-        ? "Inactive only"
-        : "Active + inactive";
+    status === "active" ? "Active only" : status === "inactive" ? "Inactive only" : "Active + inactive";
   const filterDesc = [
     statusLabel,
     catFilter ? (catName[Number(catFilter)] ?? "category") : null,
@@ -222,10 +193,7 @@ export default function ProductsClient({
       {/* filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
-          <Search
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-          />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -294,17 +262,10 @@ export default function ProductsClient({
             {rows.map((p) => {
               const band = p.band;
               return (
-                <tr
-                  key={p.id}
-                  className="border-b border-border last:border-0 hover:bg-bg/60"
-                >
-                  <td className="px-3 py-2 text-ink-muted">
-                    {catName[p.categoryId]}
-                  </td>
+                <tr key={p.id} className="border-b border-border last:border-0 hover:bg-bg/60">
+                  <td className="px-3 py-2 text-ink-muted">{catName[p.categoryId]}</td>
                   <td className="px-3 py-2">
-                    <span className="font-medium">
-                      {buildProductName(toAttrs(p))}
-                    </span>
+                    <span className="font-medium">{buildProductName(toAttrs(p))}</span>
                     {!p.isActive && (
                       <span className="ml-2">
                         <Pill tone="muted">inactive</Pill>
@@ -312,24 +273,16 @@ export default function ProductsClient({
                     )}
                   </td>
                   <td className="px-3 py-2 text-ink-muted">
-                    {p.packings.length
-                      ? p.packings.map((n) => `${n}/box`).join(", ")
-                      : "—"}
+                    {p.packings.length ? p.packings.map((n) => `${n}/box`).join(", ") : "—"}
                   </td>
                   <td className="tabular px-3 py-2 text-right">
-                    {p.stockedHere ? (
-                      formatQty(p.stock)
-                    ) : (
-                      <span className="text-ink-subtle">—</span>
-                    )}
+                    {p.stockedHere ? formatQty(p.stock) : <span className="text-ink-subtle">—</span>}
                   </td>
                   <td className="px-3 py-2">
                     {!p.stockedHere ? (
                       // never handled at this depot, so it has no level here
                       // and is deliberately kept out of low-stock alerts
-                      <span className="text-[11px] text-ink-subtle">
-                        not stocked here
-                      </span>
+                      <span className="text-[11px] text-ink-subtle">not stocked here</span>
                     ) : band ? (
                       <span
                         className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${BAND_STYLE[band].className}`}
@@ -337,9 +290,7 @@ export default function ProductsClient({
                         {BAND_STYLE[band].label}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-ink-subtle">
-                        levels not set
-                      </span>
+                      <span className="text-[11px] text-ink-subtle">levels not set</span>
                     )}
                   </td>
                   <td className="tabular px-3 py-2 text-right text-ink-muted">
@@ -359,20 +310,12 @@ export default function ProductsClient({
                       </Link>
                       {isAdmin && (
                         <>
-                          <button
-                            onClick={() => setEditing(p)}
-                            className={btnGhostCls}
-                            title="Edit"
-                          >
+                          <button onClick={() => setEditing(p)} className={btnGhostCls} title="Edit">
                             <Pencil size={13} />
                           </button>
                           <form action={run(setProductActiveAction)}>
                             <input type="hidden" name="id" value={p.id} />
-                            <input
-                              type="hidden"
-                              name="active"
-                              value={String(!p.isActive)}
-                            />
+                            <input type="hidden" name="active" value={String(!p.isActive)} />
                             <button className={btnGhostCls} disabled={pending}>
                               {p.isActive ? "Disable" : "Enable"}
                             </button>
@@ -380,16 +323,11 @@ export default function ProductsClient({
                           <form
                             action={run(deleteProductAction)}
                             onSubmit={(e) => {
-                              if (!confirm("Delete this product permanently?"))
-                                e.preventDefault();
+                              if (!confirm("Delete this product permanently?")) e.preventDefault();
                             }}
                           >
                             <input type="hidden" name="id" value={p.id} />
-                            <button
-                              className={btnDangerCls}
-                              disabled={pending}
-                              title="Delete"
-                            >
+                            <button className={btnDangerCls} disabled={pending} title="Delete">
                               <Trash2 size={13} />
                             </button>
                           </form>
@@ -431,50 +369,33 @@ export default function ProductsClient({
         <PrintHeader company={company} />
         <div className="mb-2 flex justify-between border-y border-black py-1.5 text-[12px]">
           <div>
-            <strong>Products</strong> · {depotName} · FY {fyLabel} · stock as at{" "}
-            {asOf}
+            <strong>Products</strong> · {depotName} · FY {fyLabel} · stock as at {asOf}
           </div>
           <div>{filterDesc}</div>
         </div>
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Sr",
-                "Product",
-                "Category",
-                "Packing",
-                "Stock",
-                "Level",
-                "Avg buy",
-                "Avg sell",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
-                  {h}
-                </th>
-              ))}
+              {["Sr", "Product", "Category", "Packing", "Stock", "Level", "Avg buy", "Avg sell"].map(
+                (h) => (
+                  <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                    {h}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {rows.map((p, i) => (
               <tr key={`pp${p.id}`}>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {i + 1}
-                </td>
+                <td className="border border-black px-1.5 py-1 text-right">{i + 1}</td>
                 <td className="border border-black px-1.5 py-1">
                   {buildProductName(toAttrs(p))}
                   {!p.isActive ? " (inactive)" : ""}
                 </td>
+                <td className="border border-black px-1.5 py-1">{catName[p.categoryId]}</td>
                 <td className="border border-black px-1.5 py-1">
-                  {catName[p.categoryId]}
-                </td>
-                <td className="border border-black px-1.5 py-1">
-                  {p.packings.length
-                    ? p.packings.map((n) => `${n}/box`).join(", ")
-                    : "—"}
+                  {p.packings.length ? p.packings.map((n) => `${n}/box`).join(", ") : "—"}
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {p.stockedHere ? formatQty(p.stock) : "—"}
@@ -568,11 +489,7 @@ function ProductForm({
   }
 
   return (
-    <Modal
-      title={product ? "Edit product" : "New product"}
-      onClose={onClose}
-      wide
-    >
+    <Modal title={product ? "Edit product" : "New product"} onClose={onClose} wide>
       <form
         action={onSubmit}
         onInput={(e) => refresh(e.currentTarget)}
@@ -606,34 +523,17 @@ function ProductForm({
             </select>
           </Field>
           <Field label="Product name *">
-            <input
-              name="name"
-              required
-              defaultValue={product?.name ?? ""}
-              className={inputCls}
-            />
+            <input name="name" required defaultValue={product?.name ?? ""} className={inputCls} />
           </Field>
           <Field label="Code" hint="unique within the category">
-            <input
-              name="code"
-              defaultValue={product?.code ?? ""}
-              className={inputCls}
-            />
+            <input name="code" defaultValue={product?.code ?? ""} className={inputCls} />
           </Field>
 
           <Field label="Size">
-            <input
-              name="size"
-              defaultValue={product?.size ?? ""}
-              className={inputCls}
-            />
+            <input name="size" defaultValue={product?.size ?? ""} className={inputCls} />
           </Field>
           <Field label="Thickness" hint="a bare number gets mm added">
-            <input
-              name="thickness"
-              defaultValue={product?.thickness ?? ""}
-              className={inputCls}
-            />
+            <input name="thickness" defaultValue={product?.thickness ?? ""} className={inputCls} />
           </Field>
           <Field label="Special feature">
             <input
@@ -644,25 +544,13 @@ function ProductForm({
           </Field>
 
           <Field label="Finish">
-            <input
-              name="finish"
-              defaultValue={product?.finish ?? ""}
-              className={inputCls}
-            />
+            <input name="finish" defaultValue={product?.finish ?? ""} className={inputCls} />
           </Field>
           <Field label="Colour" hint="SS is treated as default and hidden">
-            <input
-              name="colour"
-              defaultValue={product?.colour ?? ""}
-              className={inputCls}
-            />
+            <input name="colour" defaultValue={product?.colour ?? ""} className={inputCls} />
           </Field>
           <Field label="Material" hint="SS is treated as default and hidden">
-            <input
-              name="material"
-              defaultValue={product?.material ?? ""}
-              className={inputCls}
-            />
+            <input name="material" defaultValue={product?.material ?? ""} className={inputCls} />
           </Field>
         </div>
 
@@ -681,8 +569,7 @@ function ProductForm({
 
         <div>
           <div className="mb-1 text-[11px] font-medium text-ink-muted">
-            Reorder levels in pieces — Low &lt; Enough &lt; Good &lt; Bulk
-            (optional)
+            Reorder levels in pieces — Low &lt; Enough &lt; Good &lt; Bulk (optional)
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Low up to">
@@ -752,16 +639,9 @@ function CategoryManager({
           {categories.map((c) => (
             <li key={c.id} className="flex items-center gap-2 px-3 py-2">
               {isAdmin ? (
-                <form
-                  action={onSave}
-                  className="flex flex-1 items-center gap-2"
-                >
+                <form action={onSave} className="flex flex-1 items-center gap-2">
                   <input type="hidden" name="id" value={c.id} />
-                  <input
-                    name="name"
-                    defaultValue={c.name}
-                    className={inputCls}
-                  />
+                  <input name="name" defaultValue={c.name} className={inputCls} />
                   <button className={btnGhostCls} disabled={pending}>
                     Save
                   </button>
@@ -773,8 +653,7 @@ function CategoryManager({
                 <form
                   action={onDelete}
                   onSubmit={(e) => {
-                    if (!confirm(`Delete category "${c.name}"?`))
-                      e.preventDefault();
+                    if (!confirm(`Delete category "${c.name}"?`)) e.preventDefault();
                   }}
                 >
                   <input type="hidden" name="id" value={c.id} />
@@ -785,22 +664,12 @@ function CategoryManager({
               )}
             </li>
           ))}
-          {categories.length === 0 && (
-            <li className="px-3 py-3 text-[13px] text-ink-subtle">None yet.</li>
-          )}
+          {categories.length === 0 && <li className="px-3 py-3 text-[13px] text-ink-subtle">None yet.</li>}
         </ul>
 
-        <form
-          action={onSave}
-          className="flex items-center gap-2 border-t border-border pt-3"
-        >
+        <form action={onSave} className="flex items-center gap-2 border-t border-border pt-3">
           <input type="hidden" name="id" value="" />
-          <input
-            name="name"
-            required
-            placeholder="New category name"
-            className={inputCls}
-          />
+          <input name="name" required placeholder="New category name" className={inputCls} />
           <button className={btnCls} disabled={pending}>
             Add
           </button>

@@ -73,11 +73,6 @@ export function buildProductDescription(p: ProductAttrs): string {
 }
 
 /** Lowercased haystack for fast client-side search in the entry dropdowns. */
-export function productSearchKey(
-  p: ProductAttrs & { category?: string | null },
-): string {
-  return [p.category, buildProductName(p)]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
+export function productSearchKey(p: ProductAttrs & { category?: string | null }): string {
+  return [p.category, buildProductName(p)].filter(Boolean).join(" ").toLowerCase();
 }

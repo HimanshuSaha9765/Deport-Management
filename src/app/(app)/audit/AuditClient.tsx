@@ -47,8 +47,7 @@ const ENTITIES: { key: string; label: string }[] = [
   { key: "auth", label: "Logins" },
 ];
 
-const entityLabel = (key: string) =>
-  ENTITIES.find((e) => e.key === key)?.label ?? key;
+const entityLabel = (key: string) => ENTITIES.find((e) => e.key === key)?.label ?? key;
 
 function ActionPill({ action }: { action: string }) {
   const tone =
@@ -171,9 +170,7 @@ export default function AuditClient({
         {result && (
           <div
             className={`rounded-md border px-3 py-2 text-[13px] ${
-              result.ok
-                ? "border-pos bg-pos-soft text-pos"
-                : "border-neg bg-neg-soft text-neg"
+              result.ok ? "border-pos bg-pos-soft text-pos" : "border-neg bg-neg-soft text-neg"
             }`}
           >
             {result.message}
@@ -212,10 +209,7 @@ export default function AuditClient({
             title="To date"
           />
           <div className="relative min-w-[180px] flex-1">
-            <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-            />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -240,11 +234,7 @@ export default function AuditClient({
                     type="checkbox"
                     checked={allSelected}
                     onChange={(e) =>
-                      setSel(
-                        e.target.checked
-                          ? new Set(rows.map((r) => r.id))
-                          : new Set(),
-                      )
+                      setSel(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())
                     }
                     aria-label="Select all shown"
                   />
@@ -264,10 +254,7 @@ export default function AuditClient({
                     className="cursor-pointer border-b border-border hover:bg-bg/60"
                     onClick={() => setOpen(open === r.id ? null : r.id)}
                   >
-                    <td
-                      className="px-3 py-2"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={sel.has(r.id)}
@@ -279,17 +266,12 @@ export default function AuditClient({
                       {stampIST(new Date(r.at))}
                     </td>
                     <td className="px-3 py-2">{r.actor ?? "—"}</td>
-                    <td className="px-3 py-2 text-ink-muted">
-                      {entityLabel(r.entity)}
-                    </td>
+                    <td className="px-3 py-2 text-ink-muted">{entityLabel(r.entity)}</td>
                     <td className="px-3 py-2">
                       <ActionPill action={r.action} />
                     </td>
                     <td className="px-3 py-2">{r.summary}</td>
-                    <td
-                      className="px-3 py-2 text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                       <button
                         className={btnDangerCls}
                         disabled={pending}
@@ -309,13 +291,8 @@ export default function AuditClient({
                     <tr className="border-b border-border bg-surface-2">
                       <td colSpan={7} className="px-3 py-3">
                         <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
-                          Full detail
-                          {r.entity_id !== null
-                            ? ` · reference #${r.entity_id}`
-                            : ""}
-                          {r.fy_start_year !== null
-                            ? ` · FY ${r.fy_start_year}-${String(r.fy_start_year + 1).slice(2)}`
-                            : ""}
+                          Full detail{r.entity_id !== null ? ` · reference #${r.entity_id}` : ""}
+                          {r.fy_start_year !== null ? ` · FY ${r.fy_start_year}-${String(r.fy_start_year + 1).slice(2)}` : ""}
                         </div>
                         {r.details === null || r.details === undefined ? (
                           <span className="text-[12px] text-ink-subtle">
@@ -333,9 +310,7 @@ export default function AuditClient({
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && (
-            <Empty text="No audit entries match these filters." />
-          )}
+          {rows.length === 0 && <Empty text="No audit entries match these filters." />}
         </div>
       </div>
 
@@ -352,10 +327,7 @@ export default function AuditClient({
           <thead>
             <tr>
               {["When (IST)", "Who", "Type", "Action", "What"].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
                   {h}
                 </th>
               ))}
@@ -367,12 +339,8 @@ export default function AuditClient({
                 <td className="whitespace-nowrap border border-black px-1.5 py-1 tabular">
                   {stampIST(new Date(r.at))}
                 </td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.actor ?? "—"}
-                </td>
-                <td className="border border-black px-1.5 py-1">
-                  {entityLabel(r.entity)}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.actor ?? "—"}</td>
+                <td className="border border-black px-1.5 py-1">{entityLabel(r.entity)}</td>
                 <td className="border border-black px-1.5 py-1">{r.action}</td>
                 <td className="border border-black px-1.5 py-1">{r.summary}</td>
               </tr>

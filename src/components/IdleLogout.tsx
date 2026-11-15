@@ -2,11 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { idleSignOutAction } from "@/app/login/actions";
-import {
-  readIdleStamp,
-  writeIdleStamp,
-  clearIdleStamp,
-} from "@/lib/idle-stamp";
+import { readIdleStamp, writeIdleStamp, clearIdleStamp } from "@/lib/idle-stamp";
 
 /**
  * Signs the user out after the configured idle window (12 hours by default,
@@ -90,17 +86,8 @@ export default function IdleLogout({
     bump();
 
     const onActivity = () => bump();
-    const events = [
-      "mousedown",
-      "keydown",
-      "wheel",
-      "touchstart",
-      "scroll",
-      "focus",
-    ];
-    events.forEach((e) =>
-      window.addEventListener(e, onActivity, { passive: true }),
-    );
+    const events = ["mousedown", "keydown", "wheel", "touchstart", "scroll", "focus"];
+    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
 
     function onVisible() {
       if (document.visibilityState === "visible") {

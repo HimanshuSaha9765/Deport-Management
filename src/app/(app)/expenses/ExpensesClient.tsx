@@ -2,16 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronDown,
-  Pencil,
-  Plus,
-  Printer,
-  Search,
-  Tags,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronDown, Pencil, Plus, Printer, Search, Tags, Trash2, X } from "lucide-react";
 import {
   Banner,
   Empty,
@@ -55,18 +46,8 @@ type Row = {
 type Cat = { id: number; name: string; needsNote: boolean; active: boolean };
 
 const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
 export default function ExpensesClient({
@@ -81,7 +62,7 @@ export default function ExpensesClient({
   today,
 }: {
   rows: Row[];
-  company: { name: string; address: string; show?: boolean };
+  company: { name: string; address: string ; show?: boolean };
   categories: Cat[];
   moneyInHand: number;
   /** true = KPI is the live till balance; false = the (past) year's closing balance. */
@@ -120,10 +101,7 @@ export default function ExpensesClient({
 
   const activeCats = categories.filter((c) => c.active);
   const months = useMemo(
-    () =>
-      Array.from(new Set(rows.map((r) => r.date.slice(0, 7))))
-        .sort()
-        .reverse(),
+    () => Array.from(new Set(rows.map((r) => r.date.slice(0, 7)))).sort().reverse(),
     [rows],
   );
 
@@ -137,8 +115,7 @@ export default function ExpensesClient({
         if (!inRange(r.date, from, to)) return false;
         if (!needle) return true;
         return (
-          r.category.toLowerCase().includes(needle) ||
-          r.note.toLowerCase().includes(needle)
+          r.category.toLowerCase().includes(needle) || r.note.toLowerCase().includes(needle)
         );
       })
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
@@ -154,8 +131,7 @@ export default function ExpensesClient({
    * separately and looked up by id.
    */
   const ordered = useMemo(
-    () =>
-      [...shown].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id),
+    () => [...shown].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id),
     [shown],
   );
 
@@ -184,8 +160,7 @@ export default function ExpensesClient({
   // pie by category, over whatever is currently on screen
   const byCategory = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of shown)
-      m.set(r.category, (m.get(r.category) ?? 0) + r.amount);
+    for (const r of shown) m.set(r.category, (m.get(r.category) ?? 0) + r.amount);
     return [...m.entries()]
       .map(([label, value]) => ({ label, value }))
       .sort((a, b) => b.value - a.value);
@@ -194,8 +169,7 @@ export default function ExpensesClient({
   // the whole year, month by month — independent of the filters above
   const byMonth = useMemo(() => {
     const m = new Map<string, number>();
-    for (const r of rows)
-      m.set(r.date.slice(0, 7), (m.get(r.date.slice(0, 7)) ?? 0) + r.amount);
+    for (const r of rows) m.set(r.date.slice(0, 7), (m.get(r.date.slice(0, 7)) ?? 0) + r.amount);
     return [...m.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([ym, value]) => ({
@@ -258,11 +232,7 @@ export default function ExpensesClient({
   }
 
   function remove(r: Row) {
-    if (
-      !confirm(
-        `Delete this ${formatPaise(r.amount)} expense?\n\nMoney in hand will go back up.`,
-      )
-    )
+    if (!confirm(`Delete this ${formatPaise(r.amount)} expense?\n\nMoney in hand will go back up.`))
       return;
     start(async () => {
       const res = await deleteExpenseAction(r.id);
@@ -273,20 +243,14 @@ export default function ExpensesClient({
 
   return (
     <div className="space-y-4 [&>*:not(.print-area)]:print:hidden">
-      <PageHeader
-        title="Expenses"
-        subtitle={`Everything paid out · ${fyLabel}`}
-      >
+      <PageHeader title="Expenses" subtitle={`Everything paid out · ${fyLabel}`}>
         <button onClick={() => window.print()} className={btnGhostCls}>
           <span className="inline-flex items-center gap-1.5">
             <Printer size={14} /> Print register
           </span>
         </button>
         {isAdmin && (
-          <button
-            onClick={() => setCatPanel((v) => !v)}
-            className={btnGhostCls}
-          >
+          <button onClick={() => setCatPanel((v) => !v)} className={btnGhostCls}>
             <span className="inline-flex items-center gap-1.5">
               <Tags size={14} /> Categories
             </span>
@@ -313,13 +277,7 @@ export default function ExpensesClient({
           { label: "Total spent", value: formatPaise(total), tone: "text-neg" },
           { label: "Largest single", value: formatPaise(biggest) },
           ...(ownerPaidTotal
-            ? [
-                {
-                  label: "Paid by owner",
-                  value: formatPaise(ownerPaidTotal),
-                  tone: "text-warn",
-                },
-              ]
+            ? [{ label: "Paid by owner", value: formatPaise(ownerPaidTotal), tone: "text-warn" }]
             : []),
           {
             label: isCurrentFY ? "Money in hand" : "FY closing cash",
@@ -336,9 +294,8 @@ export default function ExpensesClient({
 
       {moneyInHand < 0 && (
         <div className="rounded-lg border border-border bg-warn-soft px-3 py-2 text-[12px] text-warn">
-          Money in hand is negative. That is allowed — it usually means an
-          opening balance has not been entered yet, or money was spent before it
-          was collected.
+          Money in hand is negative. That is allowed — it usually means an opening balance has
+          not been entered yet, or money was spent before it was collected.
         </div>
       )}
 
@@ -372,17 +329,11 @@ export default function ExpensesClient({
 
             <Field
               label="Paid from *"
-              hint={
-                fPaidBy === "owner"
-                  ? "cash in hand does not move"
-                  : "out of the depot till"
-              }
+              hint={fPaidBy === "owner" ? "cash in hand does not move" : "out of the depot till"}
             >
               <select
                 value={fPaidBy}
-                onChange={(e) =>
-                  setFPaidBy(e.target.value as "depot" | "owner")
-                }
+                onChange={(e) => setFPaidBy(e.target.value as "depot" | "owner")}
                 className={inputCls}
               >
                 <option value="depot">Depot cash</option>
@@ -399,10 +350,7 @@ export default function ExpensesClient({
               />
             </Field>
 
-            <Field
-              label="Amount ₹ *"
-              hint="cash out — expenses have no payment mode"
-            >
+            <Field label="Amount ₹ *" hint="cash out — expenses have no payment mode">
               <input
                 value={fAmount}
                 onChange={(e) => setFAmount(e.target.value)}
@@ -413,9 +361,7 @@ export default function ExpensesClient({
 
             <Field
               label={chosenCat?.needsNote ? "Note *" : "Note"}
-              hint={
-                chosenCat?.needsNote ? "required for this category" : "optional"
-              }
+              hint={chosenCat?.needsNote ? "required for this category" : "optional"}
             >
               <input
                 value={fNote}
@@ -500,15 +446,11 @@ export default function ExpensesClient({
               <span
                 key={c.id}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] ${
-                  c.active
-                    ? "border-border bg-bg"
-                    : "border-dashed border-border opacity-60"
+                  c.active ? "border-border bg-bg" : "border-dashed border-border opacity-60"
                 }`}
               >
                 {c.name}
-                {c.needsNote && (
-                  <span className="text-[10px] text-ink-subtle">note</span>
-                )}
+                {c.needsNote && <span className="text-[10px] text-ink-subtle">note</span>}
                 <button
                   onClick={() =>
                     start(async () => {
@@ -588,10 +530,7 @@ export default function ExpensesClient({
               {byMonth.length === 0 ? (
                 <Empty text="No expenses recorded this year yet." />
               ) : (
-                <Bars
-                  rows={byMonth.map((m) => ({ ...m, tone: "bg-neg" }))}
-                  format={formatPaise}
-                />
+                <Bars rows={byMonth.map((m) => ({ ...m, tone: "bg-neg" }))} format={formatPaise} />
               )}
             </div>
           </div>
@@ -613,11 +552,7 @@ export default function ExpensesClient({
           />
         </div>
 
-        <select
-          value={cat}
-          onChange={(e) => setCat(e.target.value)}
-          className={inputCls}
-        >
+        <select value={cat} onChange={(e) => setCat(e.target.value)} className={inputCls}>
           <option value="">All categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.name}>
@@ -626,11 +561,7 @@ export default function ExpensesClient({
           ))}
         </select>
 
-        <select
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className={inputCls}
-        >
+        <select value={month} onChange={(e) => setMonth(e.target.value)} className={inputCls}>
           <option value="">All months</option>
           {months.map((m) => (
             <option key={m} value={m}>
@@ -663,18 +594,14 @@ export default function ExpensesClient({
                 <th className="px-3 py-2 font-medium">Category</th>
                 <th className="px-3 py-2 font-medium">Note</th>
                 <th className="px-3 py-2 text-right font-medium">Amount</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  Cash in hand
-                </th>
+                <th className="px-3 py-2 text-right font-medium">Cash in hand</th>
                 <th className="px-3 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {shown.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-2">
-                  <td className="tabular whitespace-nowrap px-3 py-2">
-                    {r.date}
-                  </td>
+                  <td className="tabular whitespace-nowrap px-3 py-2">{r.date}</td>
                   <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1.5">
                       {r.category}
@@ -692,19 +619,13 @@ export default function ExpensesClient({
                       (r.balanceAfter ?? 0) < 0 ? "text-neg" : "text-ink-muted"
                     }`}
                   >
-                    {r.balanceAfter === null
-                      ? "—"
-                      : formatPaise(r.balanceAfter)}
+                    {r.balanceAfter === null ? "—" : formatPaise(r.balanceAfter)}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
                       {isAdmin && (
                         <>
-                          <button
-                            onClick={() => edit(r)}
-                            className={btnGhostCls}
-                            title="Edit"
-                          >
+                          <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
                             <Pencil size={14} />
                           </button>
                           <button
@@ -727,9 +648,7 @@ export default function ExpensesClient({
                 <td colSpan={3} className="px-3 py-2">
                   {shown.length} entr{shown.length === 1 ? "y" : "ies"}
                 </td>
-                <td className="tabular px-3 py-2 text-right text-neg">
-                  {formatPaise(total)}
-                </td>
+                <td className="tabular px-3 py-2 text-right text-neg">{formatPaise(total)}</td>
                 <td
                   className={`tabular px-3 py-2 text-right ${
                     moneyInHand < 0 ? "text-neg" : ""
@@ -763,28 +682,18 @@ export default function ExpensesClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {["Sr", "Date", "Category", "Note", "Amount", "Cash in hand"].map(
-                (h) => (
-                  <th
-                    key={h}
-                    className="border border-black px-1.5 py-1 text-left font-semibold"
-                  >
-                    {h}
-                  </th>
-                ),
-              )}
+              {["Sr", "Date", "Category", "Note", "Amount", "Cash in hand"].map((h) => (
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             <tr>
               <td className="border border-black px-1.5 py-1" />
-              <td className="border border-black px-1.5 py-1">
-                {earliestShown}
-              </td>
-              <td
-                colSpan={3}
-                className="border border-black px-1.5 py-1 font-semibold"
-              >
+              <td className="border border-black px-1.5 py-1">{earliestShown}</td>
+              <td colSpan={3} className="border border-black px-1.5 py-1 font-semibold">
                 Opening balance in hand
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-semibold">
@@ -808,10 +717,7 @@ export default function ExpensesClient({
               </tr>
             ))}
             <tr>
-              <td
-                colSpan={4}
-                className="border border-black px-1.5 py-1 font-semibold"
-              >
+              <td colSpan={4} className="border border-black px-1.5 py-1 font-semibold">
                 Total for this range
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-semibold">

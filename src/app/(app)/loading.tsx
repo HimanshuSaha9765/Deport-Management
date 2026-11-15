@@ -15,11 +15,7 @@
  */
 export default function Loading() {
   return (
-    <div
-      className="animate-pulse space-y-4"
-      aria-busy="true"
-      aria-label="Loading"
-    >
+    <div className="animate-pulse space-y-4" aria-busy="true" aria-label="Loading">
       {/* page title */}
       <div className="space-y-2">
         <div className="h-5 w-48 rounded bg-surface-2" />
@@ -29,10 +25,7 @@ export default function Loading() {
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="h-16 rounded-lg border border-border bg-surface"
-          />
+          <div key={i} className="h-16 rounded-lg border border-border bg-surface" />
         ))}
       </div>
 
@@ -40,10 +33,7 @@ export default function Loading() {
       <div className="overflow-hidden rounded-lg border border-border bg-surface">
         <div className="h-9 border-b border-border bg-surface-2" />
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <div
-            key={i}
-            className="flex items-center gap-4 border-b border-border px-4 py-2.5"
-          >
+          <div key={i} className="flex items-center gap-4 border-b border-border px-4 py-2.5">
             <div className="h-3 w-8 rounded bg-surface-2" />
             <div className="h-3 flex-1 rounded bg-surface-2" />
             <div className="hidden h-3 w-24 rounded bg-surface-2 sm:block" />

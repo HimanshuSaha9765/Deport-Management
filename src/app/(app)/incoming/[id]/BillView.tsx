@@ -50,9 +50,7 @@ export default function BillView({
   const lead =
     bill.dispatchDate &&
     Math.round(
-      (new Date(bill.arrivalDate).getTime() -
-        new Date(bill.dispatchDate).getTime()) /
-        86400000,
+      (new Date(bill.arrivalDate).getTime() - new Date(bill.dispatchDate).getTime()) / 86400000,
     );
 
   return (
@@ -62,9 +60,7 @@ export default function BillView({
         <PageHeader
           title={`Incoming · ${bill.supplierName}${bill.isOwn ? " (own factory)" : ""}`}
           subtitle={`Arrived ${bill.arrivalDate}${
-            bill.dispatchDate
-              ? ` · dispatched ${bill.dispatchDate} · ${lead} days in transit`
-              : ""
+            bill.dispatchDate ? ` · dispatched ${bill.dispatchDate} · ${lead} days in transit` : ""
           }${bill.billNo ? ` · bill ${bill.billNo}` : ""} · stock shown as it stood on ${bill.arrivalDate}`}
         >
           <Link href="/incoming" className={btnGhostCls}>
@@ -73,10 +69,7 @@ export default function BillView({
             </span>
           </Link>
           {role === "admin" && (
-            <Link
-              href={`/incoming/new?edit=${bill.id}`}
-              className={btnGhostCls}
-            >
+            <Link href={`/incoming/new?edit=${bill.id}`} className={btnGhostCls}>
               <span className="inline-flex items-center gap-1.5">
                 <Pencil size={13} /> Edit
               </span>
@@ -102,9 +95,7 @@ export default function BillView({
                 <th className="px-3 py-2 text-right font-medium">Pieces</th>
                 <th className="px-3 py-2 text-right font-medium">Rate</th>
                 <th className="px-3 py-2 text-right font-medium">Amount</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  Stock after
-                </th>
+                <th className="px-3 py-2 text-right font-medium">Stock after</th>
               </tr>
             </thead>
             <tbody>
@@ -112,35 +103,25 @@ export default function BillView({
                 <tr key={l.id} className="border-b border-border last:border-0">
                   <td className="px-3 py-2 text-ink-muted">{l.category}</td>
                   <td className="px-3 py-2 font-medium">{l.fullName}</td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.boxes || "—"}
-                  </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.piecesPerBox || "—"}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{l.boxes || "—"}</td>
+                  <td className="tabular px-3 py-2 text-right">{l.piecesPerBox || "—"}</td>
                   <td className="tabular px-3 py-2 text-right">
                     {l.cartons ? (
                       <>
                         {l.cartons}
                         {l.cartonGroup && (
-                          <span className="ml-1 text-[10px] text-brand">
-                            shared
-                          </span>
+                          <span className="ml-1 text-[10px] text-brand">shared</span>
                         )}
                       </>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {l.loose || "—"}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{l.loose || "—"}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
                     {formatQty(l.pieces)}
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {formatPaise(l.rate)}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{formatPaise(l.rate)}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
                     {formatPaise(l.amount)}
                   </td>
@@ -155,9 +136,7 @@ export default function BillView({
                 <td colSpan={8} className="px-3 py-2 text-right">
                   Total
                 </td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(bill.total)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(bill.total)}</td>
                 <td></td>
               </tr>
             </tfoot>
@@ -179,13 +158,9 @@ export default function BillView({
               {bill.companyName}
             </div>
             {bill.companyAddress && (
-              <div style={{ fontSize: 11, marginTop: 2 }}>
-                {bill.companyAddress}
-              </div>
+              <div style={{ fontSize: 11, marginTop: 2 }}>{bill.companyAddress}</div>
             )}
-            {bill.companyPhone && (
-              <div style={{ fontSize: 11 }}>Phone: {bill.companyPhone}</div>
-            )}
+            {bill.companyPhone && <div style={{ fontSize: 11 }}>Phone: {bill.companyPhone}</div>}
           </div>
         )}
 
@@ -210,9 +185,7 @@ export default function BillView({
           </div>
         </div>
 
-        <table
-          style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}
-        >
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
           <thead>
             <tr>
               <th style={th(36, "left")}>Sr no.</th>
@@ -235,23 +208,10 @@ export default function BillView({
           </tbody>
           <tfoot>
             <tr>
-              <td
-                colSpan={4}
-                style={{
-                  ...td("right"),
-                  fontWeight: 700,
-                  borderTop: "1px solid #000",
-                }}
-              >
+              <td colSpan={4} style={{ ...td("right"), fontWeight: 700, borderTop: "1px solid #000" }}>
                 Total
               </td>
-              <td
-                style={{
-                  ...td("right"),
-                  fontWeight: 700,
-                  borderTop: "1px solid #000",
-                }}
-              >
+              <td style={{ ...td("right"), fontWeight: 700, borderTop: "1px solid #000" }}>
                 {formatPaise(bill.total)}
               </td>
             </tr>
@@ -262,10 +222,7 @@ export default function BillView({
   );
 }
 
-function th(
-  width: number | undefined,
-  align: "left" | "right",
-): React.CSSProperties {
+function th(width: number | undefined, align: "left" | "right"): React.CSSProperties {
   return {
     width,
     textAlign: align,

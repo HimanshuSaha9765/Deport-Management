@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase/admin";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { buildFyList } from "@/lib/fy";
 import ExportClient from "./ExportClient";
@@ -7,7 +7,7 @@ import ExportClient from "./ExportClient";
 export const dynamic = "force-dynamic";
 
 export default async function ExportPage() {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const scope = await getScope(user);
 
   const { data: fyRows } = await db

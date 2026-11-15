@@ -9,34 +9,25 @@ export default async function SuppliersPage() {
   const user = await requireUser();
   const scope = await getScope(user);
 
-  const [{ data: suppliers }, { data: fyRows }, { data: bal }] =
-    await Promise.all([
-      // suppliers belong to exactly one depot — depot 2 must never see depot 1's
-      db
-        .from("suppliers")
-        .select("*")
-        .eq("depot_id", scope.depotId)
-        .order("name"),
-      // bills / value / paid are FY-scoped
-      db
-        .from("v_supplier_fy")
-        .select("*")
-        .eq("depot_id", scope.depotId)
-        .eq("fy_start_year", scope.fy),
-      // payable is continuous — an unpaid bill does not vanish at year end
-      db.from("v_supplier_balance").select("*").eq("depot_id", scope.depotId),
-    ]);
+  const [{ data: suppliers }, { data: fyRows }, { data: bal }] = await Promise.all([
+    // suppliers belong to exactly one depot — depot 2 must never see depot 1's
+    db.from("suppliers").select("*").eq("depot_id", scope.depotId).order("name"),
+    // bills / value / paid are FY-scoped
+    db
+      .from("v_supplier_fy")
+      .select("*")
+      .eq("depot_id", scope.depotId)
+      .eq("fy_start_year", scope.fy),
+    // payable is continuous — an unpaid bill does not vanish at year end
+    db.from("v_supplier_balance").select("*").eq("depot_id", scope.depotId),
+  ]);
 
-  const fyBy = Object.fromEntries(
-    (fyRows ?? []).map((r) => [r.supplier_id, r]),
-  );
+  const fyBy = Object.fromEntries((fyRows ?? []).map((r) => [r.supplier_id, r]));
   const balBy = Object.fromEntries((bal ?? []).map((b) => [b.supplier_id, b]));
 
   // average lead time stays continuous: one year of data is too thin to rank on
   const { data: lead } = await db.from("v_supplier_leadtime").select("*");
-  const leadBy = Object.fromEntries(
-    (lead ?? []).map((l) => [l.supplier_id, l]),
-  );
+  const leadBy = Object.fromEntries((lead ?? []).map((l) => [l.supplier_id, l]));
 
   return (
     <SuppliersClient

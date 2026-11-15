@@ -9,10 +9,7 @@ import { writeAudit, auditBlock } from "@/lib/audit";
 import type { ActionResult } from "@/components/ui";
 
 function fail(e: unknown): ActionResult {
-  return {
-    ok: false,
-    message: e instanceof Error ? e.message : "Something went wrong.",
-  };
+  return { ok: false, message: e instanceof Error ? e.message : "Something went wrong." };
 }
 
 export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
@@ -39,17 +36,12 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
       opening_advance: toPaise(String(fd.get("opening_advance") ?? "0") || "0"),
     };
     if (row.opening_due > 0 && row.opening_advance > 0) {
-      throw new Error(
-        "A customer cannot have both an opening due and an opening advance.",
-      );
+      throw new Error("A customer cannot have both an opening due and an opening advance.");
     }
 
     let customerId = Number(id);
     if (id) {
-      const { error } = await db
-        .from("customers")
-        .update(row)
-        .eq("id", Number(id));
+      const { error } = await db.from("customers").update(row).eq("id", Number(id));
       if (error) throw new Error(friendly(error.message));
     } else {
       // customer_balances is written by the customers_balance_sync trigger
@@ -73,9 +65,7 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
         entityId: customerId,
         depotId: scope.depotId,
         summary: `${id ? "Updated" : "Created"} customer "${name}"${
-          row.opening_due
-            ? ` · opening due ${formatPaise(row.opening_due)}`
-            : ""
+          row.opening_due ? ` · opening due ${formatPaise(row.opening_due)}` : ""
         }${row.opening_advance ? ` · opening advance ${formatPaise(row.opening_advance)}` : ""}`,
         details: {
           name,
@@ -88,18 +78,13 @@ export async function saveCustomerAction(fd: FormData): Promise<ActionResult> {
     });
 
     revalidatePath("/customers");
-    return {
-      ok: true,
-      message: id ? "Customer updated." : "Customer created.",
-    };
+    return { ok: true, message: id ? "Customer updated." : "Customer created." };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function deleteCustomerAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function deleteCustomerAction(fd: FormData): Promise<ActionResult> {
   try {
     const user = await assertAdmin();
     const id = Number(fd.get("id"));
@@ -109,9 +94,7 @@ export async function deleteCustomerAction(
       .select("id", { count: "exact", head: true })
       .eq("customer_id", id);
     if ((count ?? 0) > 0) {
-      throw new Error(
-        "This customer has bills, so they cannot be deleted. Mark them inactive instead.",
-      );
+      throw new Error("This customer has bills, so they cannot be deleted. Mark them inactive instead.");
     }
 
     const { data: gone } = await db
@@ -148,24 +131,15 @@ export async function deleteCustomerAction(
   }
 }
 
-export async function setCustomerActiveAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function setCustomerActiveAction(fd: FormData): Promise<ActionResult> {
   try {
     const user = await assertAdmin();
     const cid = Number(fd.get("id"));
     const active = String(fd.get("active")) === "true";
 
-    const { data: row } = await db
-      .from("customers")
-      .select("name")
-      .eq("id", cid)
-      .single();
+    const { data: row } = await db.from("customers").select("name").eq("id", cid).single();
 
-    const { error } = await db
-      .from("customers")
-      .update({ is_active: active })
-      .eq("id", cid);
+    const { error } = await db.from("customers").update({ is_active: active }).eq("id", cid);
     if (error) throw new Error(error.message);
 
     // the flag is already written — an audit failure must not surface

@@ -18,11 +18,7 @@ export type QtyInput = {
   loosePieces: number;
 };
 
-export const EMPTY_QTY: QtyInput = {
-  boxes: 0,
-  piecesPerBox: 0,
-  loosePieces: 0,
-};
+export const EMPTY_QTY: QtyInput = { boxes: 0, piecesPerBox: 0, loosePieces: 0 };
 
 /** Total pieces — the only number stock arithmetic ever uses. */
 export function totalPieces(q: QtyInput): number {
@@ -40,8 +36,7 @@ export function piecesToBoxes(
   pieces: number,
   piecesPerBox: number,
 ): { boxes: number; loosePieces: number } {
-  if (!piecesPerBox || piecesPerBox <= 0)
-    return { boxes: 0, loosePieces: pieces };
+  if (!piecesPerBox || piecesPerBox <= 0) return { boxes: 0, loosePieces: pieces };
   return {
     boxes: Math.floor(pieces / piecesPerBox),
     loosePieces: pieces % piecesPerBox,
@@ -52,8 +47,7 @@ export function piecesToBoxes(
 export function describeQty(q: QtyInput): string {
   const total = totalPieces(q);
   const bits: string[] = [];
-  if (q.boxes > 0 && q.piecesPerBox > 0)
-    bits.push(`${q.boxes} box × ${q.piecesPerBox}`);
+  if (q.boxes > 0 && q.piecesPerBox > 0) bits.push(`${q.boxes} box × ${q.piecesPerBox}`);
   if (q.loosePieces > 0) bits.push(`${q.loosePieces} loose`);
   if (bits.length === 0) return "0 pcs";
   return `${bits.join(" + ")} = ${total} pcs`;
@@ -86,10 +80,7 @@ export type ReorderThresholds = {
   goodMax: number;
 };
 
-export function reorderBand(
-  pieces: number,
-  t: ReorderThresholds | null,
-): ReorderBand | null {
+export function reorderBand(pieces: number, t: ReorderThresholds | null): ReorderBand | null {
   if (!t) return null;
   if (pieces <= t.lowMax) return "low";
   if (pieces <= t.enoughMax) return "enough";
@@ -97,10 +88,7 @@ export function reorderBand(
   return "bulk";
 }
 
-export const BAND_STYLE: Record<
-  ReorderBand,
-  { label: string; className: string }
-> = {
+export const BAND_STYLE: Record<ReorderBand, { label: string; className: string }> = {
   low: { label: "Low", className: "bg-neg-soft text-neg" },
   enough: { label: "Enough", className: "bg-warn-soft text-warn" },
   good: { label: "Good", className: "bg-pos-soft text-pos" },

@@ -37,16 +37,13 @@ export default async function IncomingPage() {
       bills={(bills ?? []).map((b) => ({
         id: b.id,
         billNo: b.supplier_bill_no,
-        supplier:
-          (b.suppliers as unknown as { name: string } | null)?.name ?? "—",
-        isOwn:
-          (b.suppliers as unknown as { kind: string } | null)?.kind === "own",
+        supplier: (b.suppliers as unknown as { name: string } | null)?.name ?? "—",
+        isOwn: (b.suppliers as unknown as { kind: string } | null)?.kind === "own",
         dispatchDate: b.dispatch_date,
         arrivalDate: b.arrival_date,
         total: b.total_paise,
         // distinct products, not line count
-        products: new Set((b.purchase_lines ?? []).map((l) => l.product_id))
-          .size,
+        products: new Set((b.purchase_lines ?? []).map((l) => l.product_id)).size,
         cartons: cartonsBy[b.id] ?? 0,
       }))}
     />

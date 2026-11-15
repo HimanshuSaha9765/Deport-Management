@@ -49,7 +49,7 @@ export default function CashClient({
     closing: number;
   };
   openingSetting: number;
-  company: { name: string; address: string; phone: string; show?: boolean };
+  company: { name: string; address: string; phone: string ; show?: boolean };
   isAdmin: boolean;
   fyLabel: string;
 }) {
@@ -59,13 +59,9 @@ export default function CashClient({
 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [kind, setKind] = useState<
-    "" | "receipt" | "expense" | "supplier" | "refund"
-  >("");
+  const [kind, setKind] = useState<"" | "receipt" | "expense" | "supplier" | "refund">("");
   const [openingEdit, setOpeningEdit] = useState(false);
-  const [openingValue, setOpeningValue] = useState(
-    (openingSetting / 100).toString(),
-  );
+  const [openingValue, setOpeningValue] = useState((openingSetting / 100).toString());
 
   /**
    * When a date range is chosen the opening line must move with it. The
@@ -126,10 +122,7 @@ export default function CashClient({
           subtitle={`Every rupee in and out · ${fyLabel}`}
         >
           {isAdmin && (
-            <button
-              onClick={() => setOpeningEdit((v) => !v)}
-              className={btnGhostCls}
-            >
+            <button onClick={() => setOpeningEdit((v) => !v)} className={btnGhostCls}>
               Opening balance
             </button>
           )}
@@ -145,21 +138,9 @@ export default function CashClient({
         <KpiRow
           items={[
             { label: "Opening", value: formatPaise(summary.opening) },
-            {
-              label: "Cash received",
-              value: formatPaise(summary.cash),
-              tone: "text-pos",
-            },
-            {
-              label: "Online / bank",
-              value: formatPaise(summary.online),
-              tone: "text-pos",
-            },
-            {
-              label: "Spent",
-              value: formatPaise(summary.expenses),
-              tone: "text-neg",
-            },
+            { label: "Cash received", value: formatPaise(summary.cash), tone: "text-pos" },
+            { label: "Online / bank", value: formatPaise(summary.online), tone: "text-pos" },
+            { label: "Spent", value: formatPaise(summary.expenses), tone: "text-neg" },
             {
               label: "Money in hand",
               value: formatPaise(summary.closing),
@@ -170,24 +151,18 @@ export default function CashClient({
 
         {/* Round-off gets its own line, never folded into the expense pie */}
         <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-surface px-3 py-2 text-[12px]">
-          <span className="font-medium uppercase tracking-wide text-ink-subtle">
-            Round-off
-          </span>
+          <span className="font-medium uppercase tracking-wide text-ink-subtle">Round-off</span>
           <span>
             Tips kept in hand{" "}
-            <strong className="tabular text-pos">
-              {formatPaise(summary.tips)}
-            </strong>
+            <strong className="tabular text-pos">{formatPaise(summary.tips)}</strong>
           </span>
           <span>
             Written off{" "}
-            <strong className="tabular text-neg">
-              {formatPaise(summary.writeoffs)}
-            </strong>
+            <strong className="tabular text-neg">{formatPaise(summary.writeoffs)}</strong>
           </span>
           <span className="text-ink-subtle">
-            Tips are inside the receipts above. Write-offs never were cash, so
-            they do not reduce this balance.
+            Tips are inside the receipts above. Write-offs never were cash, so they do not
+            reduce this balance.
           </span>
         </div>
 
@@ -206,9 +181,7 @@ export default function CashClient({
             <button
               onClick={() =>
                 start(async () => {
-                  const res = await setOpeningCashAction(
-                    toPaise(openingValue || "0"),
-                  );
+                  const res = await setOpeningCashAction(toPaise(openingValue || "0"));
                   setResult(res);
                   if (res.ok) {
                     setOpeningEdit(false);
@@ -243,10 +216,7 @@ export default function CashClient({
         </div>
 
         {shown.length === 0 ? (
-          <Empty
-            title="Nothing yet"
-            hint="Receipts and expenses will appear here."
-          />
+          <Empty title="Nothing yet" hint="Receipts and expenses will appear here." />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border bg-surface">
             <table className="w-full min-w-[760px] text-[13px]">
@@ -265,15 +235,9 @@ export default function CashClient({
                 {shown.map((r, i) => (
                   <tr
                     key={`${r.kind}-${r.refId}-${i}`}
-                    className={
-                      r.kind === "opening"
-                        ? "bg-bg/60 text-ink-muted"
-                        : "hover:bg-surface-2"
-                    }
+                    className={r.kind === "opening" ? "bg-bg/60 text-ink-muted" : "hover:bg-surface-2"}
                   >
-                    <td className="tabular whitespace-nowrap px-3 py-2">
-                      {r.date}
-                    </td>
+                    <td className="tabular whitespace-nowrap px-3 py-2">{r.date}</td>
                     <td className="px-3 py-2">{r.party || "—"}</td>
                     <td className="max-w-[260px] truncate px-3 py-2 text-ink-muted">
                       {r.detail}
@@ -305,8 +269,7 @@ export default function CashClient({
         <PrintHeader company={{ ...company, show: company.show !== false }} />
         <div className="mb-2 flex justify-between border-y border-black py-1.5 text-[12px]">
           <div>
-            <strong>Cash book</strong> · {from || fyLabel}{" "}
-            {to ? `to ${to}` : ""}
+            <strong>Cash book</strong> · {from || fyLabel} {to ? `to ${to}` : ""}
           </div>
           <div>
             Closing: <strong>{formatPaise(summary.closing)}</strong>
@@ -315,16 +278,11 @@ export default function CashClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {["Date", "Party", "Detail", "Mode", "In", "Out", "Balance"].map(
-                (h) => (
-                  <th
-                    key={h}
-                    className="border border-black px-1.5 py-1 text-left font-semibold"
-                  >
-                    {h}
-                  </th>
-                ),
-              )}
+              {["Date", "Party", "Detail", "Mode", "In", "Out", "Balance"].map((h) => (
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

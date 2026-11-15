@@ -9,10 +9,7 @@ import { writeAudit, auditBlock } from "@/lib/audit";
 import type { ActionResult } from "@/components/ui";
 
 function fail(e: unknown): ActionResult {
-  return {
-    ok: false,
-    message: e instanceof Error ? e.message : "Something went wrong.",
-  };
+  return { ok: false, message: e instanceof Error ? e.message : "Something went wrong." };
 }
 
 export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
@@ -26,30 +23,23 @@ export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
     if (!name) throw new Error("Supplier or transport name is required.");
 
     const kind = String(fd.get("kind") ?? "external");
-    if (kind !== "own" && kind !== "external")
-      throw new Error("Invalid source type.");
+    if (kind !== "own" && kind !== "external") throw new Error("Invalid source type.");
 
     const row = {
       name,
       kind,
       phone: String(fd.get("phone") ?? "").trim() || null,
       // your own factory never carries a payable
-      opening_payable:
-        kind === "own"
-          ? 0
-          : toPaise(String(fd.get("opening_payable") ?? "0") || "0"),
+      opening_payable: kind === "own" ? 0 : toPaise(String(fd.get("opening_payable") ?? "0") || "0"),
     };
 
     let supplierId = Number(id);
     if (id) {
-      const { error } = await db
-        .from("suppliers")
-        .update(row)
-        .eq("id", Number(id));
+      const { error } = await db.from("suppliers").update(row).eq("id", Number(id));
       if (error) {
         throw new Error(
           error.message.includes("suppliers_identity_uniq") ||
-            error.message.includes("suppliers_depot_name_uniq")
+          error.message.includes("suppliers_depot_name_uniq")
             ? "This depot already has a supplier with that exact name, phone and type. Change the type — supplier or transport, own or external — or the phone, and it will save."
             : error.message,
         );
@@ -63,7 +53,7 @@ export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
       if (error) {
         throw new Error(
           error.message.includes("suppliers_identity_uniq") ||
-            error.message.includes("suppliers_depot_name_uniq")
+          error.message.includes("suppliers_depot_name_uniq")
             ? "This depot already has a supplier with that exact name, phone and type. Change the type — supplier or transport, own or external — or the phone, and it will save."
             : error.message,
         );
@@ -81,9 +71,7 @@ export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
         entityId: supplierId,
         depotId: scope.depotId,
         summary: `${id ? "Updated" : "Created"} ${kind === "own" ? "own firm" : "supplier/transport"} "${name}"${
-          row.opening_payable
-            ? ` · opening payable ${formatPaise(row.opening_payable)}`
-            : ""
+          row.opening_payable ? ` · opening payable ${formatPaise(row.opening_payable)}` : ""
         }`,
         details: {
           name,
@@ -95,18 +83,13 @@ export async function saveSupplierAction(fd: FormData): Promise<ActionResult> {
     });
 
     revalidatePath("/suppliers");
-    return {
-      ok: true,
-      message: id ? "Supplier updated." : "Supplier created.",
-    };
+    return { ok: true, message: id ? "Supplier updated." : "Supplier created." };
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function deleteSupplierAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function deleteSupplierAction(fd: FormData): Promise<ActionResult> {
   try {
     const user = await assertAdmin();
     const id = Number(fd.get("id"));
@@ -116,9 +99,7 @@ export async function deleteSupplierAction(
       .select("id", { count: "exact", head: true })
       .eq("supplier_id", id);
     if ((count ?? 0) > 0) {
-      throw new Error(
-        "This supplier has purchase bills, so they cannot be deleted. Mark inactive instead.",
-      );
+      throw new Error("This supplier has purchase bills, so they cannot be deleted. Mark inactive instead.");
     }
 
     const { data: gone } = await db
@@ -140,11 +121,7 @@ export async function deleteSupplierAction(
         summary: `Deleted ${(gone?.kind as string) === "own" ? "own firm" : "supplier/transport"} "${
           (gone?.name as string) ?? id
         }"`,
-        details: {
-          name: gone?.name ?? null,
-          kind: gone?.kind ?? null,
-          phone: gone?.phone ?? null,
-        },
+        details: { name: gone?.name ?? null, kind: gone?.kind ?? null, phone: gone?.phone ?? null },
       });
     });
 
@@ -155,24 +132,15 @@ export async function deleteSupplierAction(
   }
 }
 
-export async function setSupplierActiveAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function setSupplierActiveAction(fd: FormData): Promise<ActionResult> {
   try {
     const user = await assertAdmin();
     const sid = Number(fd.get("id"));
     const active = String(fd.get("active")) === "true";
 
-    const { data: row } = await db
-      .from("suppliers")
-      .select("name")
-      .eq("id", sid)
-      .single();
+    const { data: row } = await db.from("suppliers").select("name").eq("id", sid).single();
 
-    const { error } = await db
-      .from("suppliers")
-      .update({ is_active: active })
-      .eq("id", sid);
+    const { error } = await db.from("suppliers").update({ is_active: active }).eq("id", sid);
     if (error) throw new Error(error.message);
 
     // the flag is already written — an audit failure must not surface

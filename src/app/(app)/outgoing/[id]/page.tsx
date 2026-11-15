@@ -39,10 +39,7 @@ export default async function OutgoingBillPage({
 
   if (!bill || bill.depot_id !== scope.depotId) notFound();
 
-  const customer = bill.customers as unknown as {
-    name: string;
-    phone: string | null;
-  } | null;
+  const customer = bill.customers as unknown as { name: string; phone: string | null } | null;
   const depot = bill.depots as unknown as {
     company_name: string | null;
     address: string | null;
@@ -56,9 +53,10 @@ export default async function OutgoingBillPage({
     p_date: bill.bill_date,
   });
   const stockBy = Object.fromEntries(
-    (
-      (snapshot ?? []) as unknown as { product_id: number; pieces: number }[]
-    ).map((s) => [s.product_id, s.pieces]),
+    ((snapshot ?? []) as unknown as { product_id: number; pieces: number }[]).map((s) => [
+      s.product_id,
+      s.pieces,
+    ]),
   );
 
   // ------------------------------------------------------------------

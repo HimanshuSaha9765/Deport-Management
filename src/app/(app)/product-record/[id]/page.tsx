@@ -41,9 +41,7 @@ export default async function ProductRecordDetail({
   const [{ data: product }, ledger, summary, company] = await Promise.all([
     db
       .from("products")
-      .select(
-        "id, name, code, size, thickness, special_feature, finish, colour, material, categories(name)",
-      )
+      .select("id, name, code, size, thickness, special_feature, finish, colour, material, categories(name)")
       .eq("id", productId)
       .single(),
     db.rpc("fn_product_ledger", {
@@ -113,29 +111,24 @@ export default async function ProductRecordDetail({
       product={{
         id: productId,
         name: displayName,
-        category:
-          ((product.categories as { name?: string } | null)?.name as string) ??
-          "",
+        category: ((product.categories as { name?: string } | null)?.name as string) ?? "",
       }}
-      rows={((ledger.data as Record<string, unknown>[] | null) ?? []).map(
-        (m) => ({
-          id: Number(m.move_id ?? 0),
-          date: String(m.move_date ?? ""),
-          source: String(m.source ?? ""),
-          direction: String(m.direction ?? ""),
-          party: String(m.party ?? ""),
-          billNo: (m.bill_no as string) ?? "",
-          billId: m.bill_id ? Number(m.bill_id) : null,
-          boxes: m.boxes === null ? null : Number(m.boxes),
-          piecesPerBox:
-            m.pieces_per_box === null ? null : Number(m.pieces_per_box),
-          loose: m.loose_pieces === null ? null : Number(m.loose_pieces),
-          pieces: Number(m.pieces ?? 0),
-          rate: Number(m.rate_paise ?? 0),
-          running: Number(m.running_stock ?? 0),
-          note: (m.note as string) ?? "",
-        }),
-      )}
+      rows={((ledger.data as Record<string, unknown>[] | null) ?? []).map((m) => ({
+        id: Number(m.move_id ?? 0),
+        date: String(m.move_date ?? ""),
+        source: String(m.source ?? ""),
+        direction: String(m.direction ?? ""),
+        party: String(m.party ?? ""),
+        billNo: (m.bill_no as string) ?? "",
+        billId: m.bill_id ? Number(m.bill_id) : null,
+        boxes: m.boxes === null ? null : Number(m.boxes),
+        piecesPerBox: m.pieces_per_box === null ? null : Number(m.pieces_per_box),
+        loose: m.loose_pieces === null ? null : Number(m.loose_pieces),
+        pieces: Number(m.pieces ?? 0),
+        rate: Number(m.rate_paise ?? 0),
+        running: Number(m.running_stock ?? 0),
+        note: (m.note as string) ?? "",
+      }))}
       kpi={{
         opening: n(k.opening_pieces),
         incoming: n(k.in_pieces),

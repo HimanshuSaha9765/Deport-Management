@@ -28,12 +28,7 @@ type Row = {
   daysToClear: number | null;
 };
 
-type Sort =
-  | "latest"
-  | "oldest"
-  | "highDue"
-  | "longestOverdue"
-  | "slowestToClear";
+type Sort = "latest" | "oldest" | "highDue" | "longestOverdue" | "slowestToClear";
 
 const SORTS: { id: Sort; label: string }[] = [
   { id: "latest", label: "Latest" },
@@ -52,15 +47,13 @@ export default function BillsClient({
 }: {
   rows: Row[];
   customers: string[];
-  company: { name: string; address: string; show?: boolean };
+  company: { name: string; address: string ; show?: boolean };
   fyLabel: string;
   allYears: boolean;
 }) {
   const [q, setQ] = useState("");
   const [party, setParty] = useState("");
-  const [status, setStatus] = useState<"" | "cleared" | "pending" | "overdue">(
-    "",
-  );
+  const [status, setStatus] = useState<"" | "cleared" | "pending" | "overdue">("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [sort, setSort] = useState<Sort>("latest");
@@ -73,8 +66,7 @@ export default function BillsClient({
       if (!inRange(r.billDate, from, to)) return false;
       if (!needle) return true;
       return (
-        r.customer.toLowerCase().includes(needle) ||
-        r.billNo.toLowerCase().includes(needle)
+        r.customer.toLowerCase().includes(needle) || r.billNo.toLowerCase().includes(needle)
       );
     });
 
@@ -119,10 +111,7 @@ export default function BillsClient({
           title="Bill list"
           subtitle={`Cleared, pending and overdue · ${allYears ? "all years" : fyLabel}`}
         >
-          <Link
-            href={allYears ? "/bills" : "/bills?years=all"}
-            className={btnGhostCls}
-          >
+          <Link href={allYears ? "/bills" : "/bills?years=all"} className={btnGhostCls}>
             {allYears ? `Only ${fyLabel}` : "All years"}
           </Link>
           <button onClick={() => window.print()} className={btnGhostCls}>
@@ -136,11 +125,7 @@ export default function BillsClient({
           items={[
             { label: "Bills", value: String(shown.length) },
             { label: "Billed", value: formatPaise(totalGross) },
-            {
-              label: "Still due",
-              value: formatPaise(totalDue),
-              tone: "text-neg",
-            },
+            { label: "Still due", value: formatPaise(totalDue), tone: "text-neg" },
             {
               label: "Overdue",
               value: `${overdue.length} · ${formatPaise(
@@ -148,10 +133,7 @@ export default function BillsClient({
               )}`,
               tone: overdue.length ? "text-neg" : "",
             },
-            {
-              label: "Avg days to clear",
-              value: avgClear ? `${avgClear}` : "—",
-            },
+            { label: "Avg days to clear", value: avgClear ? `${avgClear}` : "—" },
           ]}
         />
 
@@ -169,11 +151,7 @@ export default function BillsClient({
             />
           </div>
 
-          <select
-            value={party}
-            onChange={(e) => setParty(e.target.value)}
-            className={inputCls}
-          >
+          <select value={party} onChange={(e) => setParty(e.target.value)} className={inputCls}>
             <option value="">All customers</option>
             {customers.map((c) => (
               <option key={c} value={c}>
@@ -230,9 +208,7 @@ export default function BillsClient({
                   <th className="px-3 py-2 font-medium">Status</th>
                   <th className="px-3 py-2 text-right font-medium">Due days</th>
                   <th className="px-3 py-2 font-medium">Cleared on</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Days to clear
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Days to clear</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -240,14 +216,10 @@ export default function BillsClient({
                   <tr
                     key={r.id}
                     className={
-                      r.status === "overdue"
-                        ? "bg-neg-soft/30 hover:bg-neg-soft/50"
-                        : "hover:bg-surface-2"
+                      r.status === "overdue" ? "bg-neg-soft/30 hover:bg-neg-soft/50" : "hover:bg-surface-2"
                     }
                   >
-                    <td className="tabular whitespace-nowrap px-3 py-2">
-                      {r.billDate}
-                    </td>
+                    <td className="tabular whitespace-nowrap px-3 py-2">{r.billDate}</td>
                     <td className="px-3 py-2">
                       <Link
                         href={`/outgoing/${recordSlug(r.id, r.customer, r.billDate)}`}
@@ -257,9 +229,7 @@ export default function BillsClient({
                       </Link>
                     </td>
                     <td className="px-3 py-2">{r.customer}</td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {formatPaise(r.gross)}
-                    </td>
+                    <td className="tabular px-3 py-2 text-right">{formatPaise(r.gross)}</td>
                     <td className="tabular px-3 py-2 text-right text-warn">
                       {r.returned ? formatPaise(r.returned) : "—"}
                     </td>
@@ -293,9 +263,7 @@ export default function BillsClient({
                       {r.status === "cleared" ? "—" : r.ageDays}
                     </td>
                     <td className="tabular px-3 py-2">{r.settledOn ?? "—"}</td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {r.daysToClear ?? "—"}
-                    </td>
+                    <td className="tabular px-3 py-2 text-right">{r.daysToClear ?? "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -304,9 +272,7 @@ export default function BillsClient({
                   <td colSpan={3} className="px-3 py-2">
                     {shown.length} bill{shown.length === 1 ? "" : "s"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {formatPaise(totalGross)}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{formatPaise(totalGross)}</td>
                   <td colSpan={3} />
                   <td className="tabular px-3 py-2 text-right text-neg">
                     {formatPaise(totalDue)}
@@ -335,35 +301,21 @@ export default function BillsClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Date",
-                "Bill no.",
-                "Customer",
-                "Gross",
-                "Paid",
-                "Due",
-                "Status",
-                "Days",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
-                  {h}
-                </th>
-              ))}
+              {["Date", "Bill no.", "Customer", "Gross", "Paid", "Due", "Status", "Days"].map(
+                (h) => (
+                  <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                    {h}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => (
               <tr key={`p${r.id}`}>
-                <td className="border border-black px-1.5 py-1">
-                  {r.billDate}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.billDate}</td>
                 <td className="border border-black px-1.5 py-1">{r.billNo}</td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.customer}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.customer}</td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {formatPaise(r.gross)}
                 </td>
@@ -380,10 +332,7 @@ export default function BillsClient({
               </tr>
             ))}
             <tr>
-              <td
-                colSpan={5}
-                className="border border-black px-1.5 py-1 text-right font-bold"
-              >
+              <td colSpan={5} className="border border-black px-1.5 py-1 text-right font-bold">
                 Total
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-bold">

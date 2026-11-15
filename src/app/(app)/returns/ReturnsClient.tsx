@@ -79,9 +79,7 @@ export default function ReturnsClient({
     const out = [...list];
     switch (sort) {
       case "oldest":
-        out.sort(
-          (a, b) => a.returnDate.localeCompare(b.returnDate) || a.id - b.id,
-        );
+        out.sort((a, b) => a.returnDate.localeCompare(b.returnDate) || a.id - b.id);
         break;
       case "highValue":
         out.sort((a, b) => b.total - a.total);
@@ -90,9 +88,7 @@ export default function ReturnsClient({
         out.sort((a, b) => a.total - b.total);
         break;
       default:
-        out.sort(
-          (a, b) => b.returnDate.localeCompare(a.returnDate) || b.id - a.id,
-        );
+        out.sort((a, b) => b.returnDate.localeCompare(a.returnDate) || b.id - a.id);
     }
     return out;
   }, [rows, q, party, from, to, sort]);
@@ -122,11 +118,11 @@ export default function ReturnsClient({
         title="Returns"
         subtitle={`Goods sent back by customers · ${fyLabel}`}
       >
-        <Link href="/returns/new" className={btnCls}>
-          <span className="inline-flex items-center gap-1.5">
-            <Plus size={14} /> New return
-          </span>
-        </Link>
+                    <Link href="/returns/new" className={btnCls}>
+            <span className="inline-flex items-center gap-1.5">
+              <Plus size={14} /> New return
+            </span>
+          </Link>
       </PageHeader>
 
       {result && <Banner result={result} onClose={() => setResult(null)} />}
@@ -134,15 +130,8 @@ export default function ReturnsClient({
       <KpiRow
         items={[
           { label: "Returns", value: String(shown.length) },
-          {
-            label: "Value returned",
-            value: formatPaise(totalValue),
-            tone: "text-warn",
-          },
-          {
-            label: "Pieces back in stock",
-            value: totalPieces.toLocaleString("en-IN"),
-          },
+          { label: "Value returned", value: formatPaise(totalValue), tone: "text-warn" },
+          { label: "Pieces back in stock", value: totalPieces.toLocaleString("en-IN") },
           { label: "Customers", value: String(customersAffected) },
         ]}
       />
@@ -161,11 +150,7 @@ export default function ReturnsClient({
           />
         </div>
 
-        <select
-          value={party}
-          onChange={(e) => setParty(e.target.value)}
-          className={inputCls}
-        >
+        <select value={party} onChange={(e) => setParty(e.target.value)} className={inputCls}>
           <option value="">All customers</option>
           {customers.map((c) => (
             <option key={c} value={c}>
@@ -209,27 +194,21 @@ export default function ReturnsClient({
                 <th className="px-3 py-2 text-right font-medium">Items</th>
                 <th className="px-3 py-2 text-right font-medium">Pieces</th>
                 <th className="px-3 py-2 text-right font-medium">Value</th>
-                <th className="px-3 py-2 text-right font-medium">Refunded</th>
-                <th className="px-3 py-2 text-right font-medium">On account</th>
+                  <th className="px-3 py-2 text-right font-medium">Refunded</th>
+                  <th className="px-3 py-2 text-right font-medium">On account</th>
                 <th className="px-3 py-2 text-right font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {shown.map((r) => (
                 <tr key={r.id} className="hover:bg-surface-2">
-                  <td className="tabular whitespace-nowrap px-3 py-2">
-                    {r.returnDate}
-                  </td>
+                  <td className="tabular whitespace-nowrap px-3 py-2">{r.returnDate}</td>
                   <td className="px-3 py-2">{r.customer}</td>
                   <td className="px-3 py-2">
                     <span className="font-medium">{r.billNo || "—"}</span>
-                    <span className="ml-1.5 text-[11px] text-ink-subtle">
-                      {r.billDate}
-                    </span>
+                    <span className="ml-1.5 text-[11px] text-ink-subtle">{r.billDate}</span>
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {r.lineCount}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{r.lineCount}</td>
                   <td className="tabular px-3 py-2 text-right">{r.pieces}</td>
                   <td className="tabular px-3 py-2 text-right font-medium text-warn">
                     {formatPaise(r.total)}
@@ -283,9 +262,9 @@ export default function ReturnsClient({
       )}
 
       <p className="flex items-start gap-1.5 text-[11px] text-ink-subtle">
-        <RotateCcw size={12} className="mt-0.5 shrink-0" />A return puts goods
-        back into sellable stock and lowers the bill&rsquo;s due. Stock written
-        off is{" "}
+        <RotateCcw size={12} className="mt-0.5 shrink-0" />
+        A return puts goods back into sellable stock and lowers the bill&rsquo;s due. Stock
+        written off is{" "}
         <Link href="/damage" className="underline">
           damage &amp; loss
         </Link>

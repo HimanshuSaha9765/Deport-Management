@@ -86,11 +86,7 @@ export default function OutgoingListClient({
       return q ? `${b.customer} ${b.billNo}`.toLowerCase().includes(q) : true;
     });
     const byDate = (a: Bill, b: Bill) =>
-      a.billDate === b.billDate
-        ? a.id - b.id
-        : a.billDate < b.billDate
-          ? -1
-          : 1;
+      a.billDate === b.billDate ? a.id - b.id : a.billDate < b.billDate ? -1 : 1;
     switch (sort) {
       case "oldest":
         return list.sort(byDate);
@@ -103,9 +99,7 @@ export default function OutgoingListClient({
     }
   }, [bills, search, filter, party, sort, from, to]);
 
-  const printIds = (
-    picked.size ? shown.filter((b) => picked.has(b.id)) : shown
-  ).map((b) => b.id);
+  const printIds = (picked.size ? shown.filter((b) => picked.has(b.id)) : shown).map((b) => b.id);
   const printHref = `/outgoing/print?ids=${printIds.join(",")}`;
 
   const toggle = (id: number) =>
@@ -125,9 +119,7 @@ export default function OutgoingListClient({
   const latestBillNo = (() => {
     if (!shown.length) return "—";
     const newest = shown.reduce((a, b) =>
-      b.billDate > a.billDate || (b.billDate === a.billDate && b.id > a.id)
-        ? b
-        : a,
+      b.billDate > a.billDate || (b.billDate === a.billDate && b.id > a.id) ? b : a,
     );
     return newest.billNo;
   })();
@@ -139,21 +131,13 @@ export default function OutgoingListClient({
   };
 
   function remove(b: Bill) {
-    if (
-      !confirm(
-        `Delete bill ${b.billNo} for ${b.customer}? Stock will be restored.`,
-      )
-    )
-      return;
+    if (!confirm(`Delete bill ${b.billNo} for ${b.customer}? Stock will be restored.`)) return;
     start(async () => setResult(await deleteSalesBillAction(b.id)));
   }
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Outgoing"
-        subtitle={`${depotName} · sales bills for ${fyLabel}`}
-      >
+      <PageHeader title="Outgoing" subtitle={`${depotName} · sales bills for ${fyLabel}`}>
         <Link
           href={printHref}
           target="_blank"
@@ -161,8 +145,7 @@ export default function OutgoingListClient({
           title="Opens the print sheet for the bills shown, or just the ticked ones"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Printer size={14} /> Print{" "}
-            {picked.size ? `(${picked.size})` : `all ${shown.length}`}
+            <Printer size={14} /> Print {picked.size ? `(${picked.size})` : `all ${shown.length}`}
           </span>
         </Link>
         <Link href="/outgoing/new" className={btnCls}>
@@ -178,11 +161,7 @@ export default function OutgoingListClient({
         items={[
           { label: "Latest bill no.", value: latestBillNo },
           { label: "Total amount", value: formatPaise(totalGross) },
-          {
-            label: "Total due (all years)",
-            value: formatPaise(dueAllYears),
-            tone: "text-neg",
-          },
+          { label: "Total due (all years)", value: formatPaise(dueAllYears), tone: "text-neg" },
           {
             label: "Total overdue (all years)",
             value: formatPaise(overdueAllYears),
@@ -193,10 +172,7 @@ export default function OutgoingListClient({
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative max-w-xs flex-1">
-          <Search
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-          />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -229,13 +205,7 @@ export default function OutgoingListClient({
             {o.label}
           </button>
         ))}
-        <DateRange
-          from={from}
-          to={to}
-          onFrom={setFrom}
-          onTo={setTo}
-          inputCls={inputCls}
-        />
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} inputCls={inputCls} />
         {(["all", "pending", "overdue", "cleared"] as const).map((f) => (
           <button
             key={f}
@@ -252,10 +222,7 @@ export default function OutgoingListClient({
       </div>
 
       {shown.length === 0 ? (
-        <Empty
-          title="No bills"
-          hint="Create one with New outgoing, or change the filter."
-        />
+        <Empty title="No bills" hint="Create one with New outgoing, or change the filter." />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full min-w-[1100px] text-[13px]">
@@ -266,9 +233,7 @@ export default function OutgoingListClient({
                     type="checkbox"
                     checked={allPicked}
                     onChange={() =>
-                      setPicked(
-                        allPicked ? new Set() : new Set(shown.map((b) => b.id)),
-                      )
+                      setPicked(allPicked ? new Set() : new Set(shown.map((b) => b.id)))
                     }
                     title="Select all shown"
                     className="h-3.5 w-3.5"
@@ -288,10 +253,7 @@ export default function OutgoingListClient({
             </thead>
             <tbody>
               {shown.map((b) => (
-                <tr
-                  key={b.id}
-                  className="border-b border-border last:border-0 hover:bg-bg/60"
-                >
+                <tr key={b.id} className="border-b border-border last:border-0 hover:bg-bg/60">
                   <td className="px-3 py-2">
                     <input
                       type="checkbox"
@@ -304,9 +266,7 @@ export default function OutgoingListClient({
                   <td className="px-3 py-2 font-medium">{b.billNo}</td>
                   <td className="px-3 py-2">{b.customer}</td>
                   <td className="tabular px-3 py-2 text-right">{b.products}</td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {b.cartons || "—"}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
                     {formatPaise(b.gross)}
                   </td>
@@ -354,10 +314,7 @@ export default function OutgoingListClient({
                       </Link>
                       {isAdmin && (
                         <>
-                          <Link
-                            href={`/outgoing/new?edit=${b.id}`}
-                            className={btnGhostCls}
-                          >
+                          <Link href={`/outgoing/new?edit=${b.id}`} className={btnGhostCls}>
                             <Pencil size={13} />
                           </Link>
                           <button
@@ -376,19 +333,12 @@ export default function OutgoingListClient({
             </tbody>
             <tfoot>
               <tr className="bg-bg font-medium">
-                <td
-                  colSpan={6}
-                  className="px-3 py-2 text-right text-[12px] text-ink-muted"
-                >
+                <td colSpan={6} className="px-3 py-2 text-right text-[12px] text-ink-muted">
                   {shown.length} bill{shown.length === 1 ? "" : "s"}
                 </td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(totalGross)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(totalGross)}</td>
                 <td></td>
-                <td className="tabular px-3 py-2 text-right text-neg">
-                  {formatPaise(totalDue)}
-                </td>
+                <td className="tabular px-3 py-2 text-right text-neg">{formatPaise(totalDue)}</td>
                 <td colSpan={2}></td>
               </tr>
             </tfoot>

@@ -78,9 +78,7 @@ export default function CustomersClient({
     return customers
       .filter((c) => (onlyDue ? c.outstanding > 0 : true))
       .filter((c) => (onlyActiveFy ? c.purchasedFy !== 0 : true))
-      .filter((c) =>
-        q ? `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(q) : true,
-      );
+      .filter((c) => (q ? `${c.name} ${c.phone ?? ""}`.toLowerCase().includes(q) : true));
   }, [customers, search, onlyDue, onlyActiveFy]);
 
   const totalDue = rows.reduce((s, c) => s + c.outstanding, 0);
@@ -107,30 +105,20 @@ export default function CustomersClient({
       <KpiRow
         items={[
           { label: "Active customers", value: String(activeCount) },
-          {
-            label: "Deactivated",
-            value: String(customers.length - activeCount),
-          },
+          { label: "Deactivated", value: String(customers.length - activeCount) },
           { label: `Purchased in ${fyLabel}`, value: formatPaise(purchasedFy) },
           {
             label: "Total outstanding",
             value: formatPaise(outstandingTotal),
             tone: outstandingTotal > 0 ? "text-neg" : "",
           },
-          {
-            label: `Payments in ${fyLabel}`,
-            value: formatPaise(totalPaymentsFy),
-            tone: "text-pos",
-          },
+          { label: `Payments in ${fyLabel}`, value: formatPaise(totalPaymentsFy), tone: "text-pos" },
         ]}
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
-          <Search
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-          />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -139,11 +127,7 @@ export default function CustomersClient({
           />
         </div>
         <label className="flex items-center gap-1.5 text-[12px] text-ink-muted">
-          <input
-            type="checkbox"
-            checked={onlyDue}
-            onChange={(e) => setOnlyDue(e.target.checked)}
-          />
+          <input type="checkbox" checked={onlyDue} onChange={(e) => setOnlyDue(e.target.checked)} />
           Only with dues
         </label>
         <label className="flex items-center gap-1.5 text-[12px] text-ink-muted">
@@ -162,9 +146,7 @@ export default function CustomersClient({
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
               <th className="px-3 py-2 font-medium">Customer</th>
               <th className="px-3 py-2 font-medium">Phone</th>
-              <th className="px-3 py-2 text-right font-medium">
-                Purchased FY {fyLabel}
-              </th>
+              <th className="px-3 py-2 text-right font-medium">Purchased FY {fyLabel}</th>
               <th className="px-3 py-2 text-right font-medium">Outstanding</th>
               <th className="px-3 py-2 font-medium">Last purchase</th>
               <th className="px-3 py-2 font-medium">Last payment</th>
@@ -173,10 +155,7 @@ export default function CustomersClient({
           </thead>
           <tbody>
             {rows.map((c) => (
-              <tr
-                key={c.id}
-                className="border-b border-border last:border-0 hover:bg-bg/60"
-              >
+              <tr key={c.id} className="border-b border-border last:border-0 hover:bg-bg/60">
                 <td className="px-3 py-2">
                   <span className="font-medium">{c.name}</span>
                   {!c.isActive && (
@@ -191,9 +170,7 @@ export default function CustomersClient({
                   )}
                 </td>
                 <td className="px-3 py-2 text-ink-muted">{c.phone ?? "—"}</td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(c.purchasedFy)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(c.purchasedFy)}</td>
                 <td
                   className={`tabular px-3 py-2 text-right font-medium ${
                     c.outstanding > 0 ? "text-neg" : "text-ink-subtle"
@@ -237,20 +214,12 @@ export default function CustomersClient({
                     </Link>
                     {isAdmin && (
                       <>
-                        <button
-                          onClick={() => setEditing(c)}
-                          className={btnGhostCls}
-                          title="Edit"
-                        >
+                        <button onClick={() => setEditing(c)} className={btnGhostCls} title="Edit">
                           <Pencil size={13} />
                         </button>
                         <form action={run(setCustomerActiveAction)}>
                           <input type="hidden" name="id" value={c.id} />
-                          <input
-                            type="hidden"
-                            name="active"
-                            value={String(!c.isActive)}
-                          />
+                          <input type="hidden" name="active" value={String(!c.isActive)} />
                           <button className={btnGhostCls} disabled={pending}>
                             {c.isActive ? "Disable" : "Enable"}
                           </button>
@@ -258,8 +227,7 @@ export default function CustomersClient({
                         <form
                           action={run(deleteCustomerAction)}
                           onSubmit={(e) => {
-                            if (!confirm(`Delete "${c.name}" permanently?`))
-                              e.preventDefault();
+                            if (!confirm(`Delete "${c.name}" permanently?`)) e.preventDefault();
                           }}
                         >
                           <input type="hidden" name="id" value={c.id} />
@@ -284,11 +252,7 @@ export default function CustomersClient({
           onClose={() => setEditing(null)}
         >
           <form action={run(saveCustomerAction)} className="space-y-3">
-            <input
-              type="hidden"
-              name="id"
-              value={editing === "new" ? "" : editing.id}
-            />
+            <input type="hidden" name="id" value={editing === "new" ? "" : editing.id} />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name *">
                 <input
@@ -306,51 +270,36 @@ export default function CustomersClient({
                   className={inputCls}
                 />
               </Field>
-              <Field
-                label="Credit days"
-                hint={`blank = use the default of ${defaultCreditDays}`}
-              >
+              <Field label="Credit days" hint={`blank = use the default of ${defaultCreditDays}`}>
                 <input
                   name="credit_days"
                   type="number"
                   min={0}
-                  defaultValue={
-                    editing === "new" ? "" : (editing.creditDays ?? "")
-                  }
+                  defaultValue={editing === "new" ? "" : (editing.creditDays ?? "")}
                   className={inputCls}
                 />
               </Field>
               <div />
-              <Field
-                label="Opening due ₹"
-                hint="what they already owed before you started"
-              >
+              <Field label="Opening due ₹" hint="what they already owed before you started">
                 <input
                   name="opening_due"
                   type="number"
                   step="0.01"
                   min={0}
                   defaultValue={
-                    editing === "new"
-                      ? "0"
-                      : (editing.openingDue / 100).toFixed(2)
+                    editing === "new" ? "0" : (editing.openingDue / 100).toFixed(2)
                   }
                   className={inputCls}
                 />
               </Field>
-              <Field
-                label="Opening advance ₹"
-                hint="money they had already paid in advance"
-              >
+              <Field label="Opening advance ₹" hint="money they had already paid in advance">
                 <input
                   name="opening_advance"
                   type="number"
                   step="0.01"
                   min={0}
                   defaultValue={
-                    editing === "new"
-                      ? "0"
-                      : (editing.openingAdvance / 100).toFixed(2)
+                    editing === "new" ? "0" : (editing.openingAdvance / 100).toFixed(2)
                   }
                   className={inputCls}
                 />
@@ -360,11 +309,7 @@ export default function CustomersClient({
               <button className={btnCls} disabled={pending}>
                 {editing === "new" ? "Create customer" : "Save changes"}
               </button>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className={btnGhostCls}
-              >
+              <button type="button" onClick={() => setEditing(null)} className={btnGhostCls}>
                 Cancel
               </button>
             </div>

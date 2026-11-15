@@ -13,14 +13,8 @@ export default async function ExpensesPage() {
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
 
-  const [
-    { data: rows, error },
-    { data: cats },
-    { data: summary },
-    { data: book },
-    { data: depot },
-    { data: cash },
-  ] = await Promise.all([
+  const [{ data: rows, error }, { data: cats }, { data: summary }, { data: book }, { data: depot }, { data: cash }] =
+    await Promise.all([
     db
       .from("v_expense_list")
       .select("*")
@@ -29,10 +23,7 @@ export default async function ExpensesPage() {
       .lte("expense_date", fy.end)
       .order("expense_date", { ascending: false })
       .order("id", { ascending: false }),
-    db
-      .from("expense_categories")
-      .select("id, name, needs_note, is_active")
-      .order("name"),
+    db.from("expense_categories").select("id, name, needs_note, is_active").order("name"),
     db.rpc("fn_cash_summary", {
       p_depot: scope.depotId,
       p_from: fy.start,
@@ -47,11 +38,7 @@ export default async function ExpensesPage() {
       p_from: fy.start,
       p_to: fy.end,
     }),
-    db
-      .from("depots")
-      .select("name, company_name, address")
-      .eq("id", scope.depotId)
-      .single(),
+    db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
     // The LIVE till balance, maintained on every cash movement. The dashboard's
     // "Money in hand" reads exactly this (fn_dashboard), so both pages must
     // show the same number for the current year. fn_cash_summary's closing is
@@ -69,8 +56,7 @@ export default async function ExpensesPage() {
         <strong>Could not load expenses.</strong>
         <div className="mt-1 font-mono text-[11px]">{error.message}</div>
         <div className="mt-1 text-ink-muted">
-          If this mentions a missing relation, run the latest SQL migration in
-          Supabase.
+          If this mentions a missing relation, run the latest SQL migration in Supabase.
         </div>
       </div>
     );
@@ -84,10 +70,7 @@ export default async function ExpensesPage() {
   // balance and say so in the label.
   const isCurrentFY = fyFromDate() === scope.fy;
   const moneyInHandPaise = isCurrentFY
-    ? Number(
-        (cash as { money_in_hand_paise?: number } | null)
-          ?.money_in_hand_paise ?? 0,
-      )
+    ? Number((cash as { money_in_hand_paise?: number } | null)?.money_in_hand_paise ?? 0)
     : Number(s?.closing_paise ?? 0);
 
   // expense id -> cash balance immediately after it. Owner-settled expenses
@@ -124,9 +107,7 @@ export default async function ExpensesPage() {
       company={await getCompany(scope.depotId)}
       isAdmin={user.role === "admin"}
       fyLabel={fy.label}
-      today={new Date().toLocaleDateString("en-CA", {
-        timeZone: "Asia/Kolkata",
-      })}
+      today={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
     />
   );
 }

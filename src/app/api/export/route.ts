@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import ExcelJS from "exceljs";
 import { db } from "@/lib/supabase/admin";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
+import { todayIST } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 // the workbook is streamed, so it must never be collected as a static route
@@ -56,7 +57,7 @@ function sheet(
 }
 
 export async function GET(req: NextRequest) {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const scope = await getScope(user);
 
   const url = new URL(req.url);
@@ -112,12 +113,9 @@ export async function GET(req: NextRequest) {
       { k: "Financial year", v: fy.label },
       { k: "From", v: from },
       { k: "To", v: to },
-      { k: "Exported on", v: new Date().toISOString().slice(0, 10) },
+      { k: "Exported on", v: todayIST() },
       { k: "", v: "" },
-      {
-        k: "Net sales (gross − returns − adjustments)",
-        v: money(k.sales_paise),
-      },
+      { k: "Net sales (gross − returns − adjustments)", v: money(k.sales_paise) },
       { k: "Returns in year", v: money(k.return_paise) },
       { k: "Bills raised", v: Number(k.bills ?? 0) },
       { k: "Received", v: money(k.receipts_paise) },
@@ -145,9 +143,7 @@ export async function GET(req: NextRequest) {
     .from("customers")
     .select("id, name, phone")
     .eq("depot_id", depot);
-  const custName = new Map(
-    (customers ?? []).map((c) => [c.id as number, c.name as string]),
-  );
+  const custName = new Map((customers ?? []).map((c) => [c.id as number, c.name as string]));
 
   sheet(
     wb,
@@ -203,33 +199,17 @@ export async function GET(req: NextRequest) {
         .in("bill_id", billIds)
     : { data: [] };
 
-  const { data: prods } = await db
-    .from("products")
-    .select("id, code, name, category_id");
+  const { data: prods } = await db.from("products").select("id, code, name, category_id");
   const { data: cats } = await db.from("categories").select("id, name");
-  const catName = new Map(
-    (cats ?? []).map((c) => [c.id as number, c.name as string]),
-  );
-  const prodName = new Map(
-    (prods ?? []).map((p) => [p.id as number, p.name as string]),
-  );
+  const catName = new Map((cats ?? []).map((c) => [c.id as number, c.name as string]));
+  const prodName = new Map((prods ?? []).map((p) => [p.id as number, p.name as string]));
   const prodCat = new Map(
-    (prods ?? []).map((p) => [
-      p.id as number,
-      catName.get(p.category_id as number) ?? "",
-    ]),
+    (prods ?? []).map((p) => [p.id as number, catName.get(p.category_id as number) ?? ""]),
   );
-  const billNo = new Map(
-    (bills ?? []).map((b) => [b.id as number, b.bill_no as string]),
-  );
-  const billDate = new Map(
-    (bills ?? []).map((b) => [b.id as number, b.bill_date as string]),
-  );
+  const billNo = new Map((bills ?? []).map((b) => [b.id as number, b.bill_no as string]));
+  const billDate = new Map((bills ?? []).map((b) => [b.id as number, b.bill_date as string]));
   const billCust = new Map(
-    (bills ?? []).map((b) => [
-      b.id as number,
-      custName.get(b.customer_id as number) ?? "",
-    ]),
+    (bills ?? []).map((b) => [b.id as number, custName.get(b.customer_id as number) ?? ""]),
   );
 
   const lineCols = [
@@ -274,13 +254,8 @@ export async function GET(req: NextRequest) {
     "arrival_date",
     "arrival_date",
   );
-  const { data: sups } = await db
-    .from("suppliers")
-    .select("id, name, kind")
-    .eq("depot_id", depot);
-  const supName = new Map(
-    (sups ?? []).map((x) => [x.id as number, x.name as string]),
-  );
+  const { data: sups } = await db.from("suppliers").select("id, name, kind").eq("depot_id", depot);
+  const supName = new Map((sups ?? []).map((x) => [x.id as number, x.name as string]));
 
   sheet(
     wb,
@@ -322,17 +297,10 @@ export async function GET(req: NextRequest) {
         .in("bill_id", pIds)
     : { data: [] };
 
-  const pNo = new Map(
-    pBills.map((b) => [b.id as number, b.supplier_bill_no as string]),
-  );
-  const pDate = new Map(
-    pBills.map((b) => [b.id as number, b.arrival_date as string]),
-  );
+  const pNo = new Map(pBills.map((b) => [b.id as number, b.supplier_bill_no as string]));
+  const pDate = new Map(pBills.map((b) => [b.id as number, b.arrival_date as string]));
   const pSup = new Map(
-    pBills.map((b) => [
-      b.id as number,
-      supName.get(b.supplier_id as number) ?? "",
-    ]),
+    pBills.map((b) => [b.id as number, supName.get(b.supplier_id as number) ?? ""]),
   );
 
   sheet(
@@ -364,14 +332,9 @@ export async function GET(req: NextRequest) {
     .lte("pay_date", to)
     .order("pay_date", { ascending: true });
 
-  const { data: running } = await db.rpc("fn_payment_running", {
-    p_depot: depot,
-  });
+  const { data: running } = await db.rpc("fn_payment_running", { p_depot: depot });
   const afterPay = new Map(
-    ((running as Row[] | null) ?? []).map((r) => [
-      Number(r.payment_id),
-      Number(r.running_paise),
-    ]),
+    ((running as Row[] | null) ?? []).map((r) => [Number(r.payment_id), Number(r.running_paise)]),
   );
 
   sheet(
@@ -397,8 +360,7 @@ export async function GET(req: NextRequest) {
       amt: money(p.amount_paise),
       ro: money(p.roundoff_paise),
       settle:
-        money(p.amount_paise) +
-        Math.max(0, -Number(p.roundoff_paise ?? 0)) / 100,
+        money(p.amount_paise) + Math.max(0, -Number(p.roundoff_paise ?? 0)) / 100,
       adv: money(p.advance_paise),
       bt: p.bills_touched,
       bs: p.bills_settled,
@@ -414,12 +376,8 @@ export async function GET(req: NextRequest) {
         .select("payment_id, bill_id, amount_paise, roundoff_paise")
         .in("payment_id", payIds)
     : { data: [] };
-  const payDate = new Map(
-    (pays ?? []).map((p) => [p.id as number, p.pay_date as string]),
-  );
-  const payCust = new Map(
-    (pays ?? []).map((p) => [p.id as number, p.customer_name as string]),
-  );
+  const payDate = new Map((pays ?? []).map((p) => [p.id as number, p.pay_date as string]));
+  const payCust = new Map((pays ?? []).map((p) => [p.id as number, p.customer_name as string]));
 
   sheet(
     wb,
@@ -608,9 +566,7 @@ export async function GET(req: NextRequest) {
 
   // ── 13. Customer ledger ──────────────────────────────────────────────────
   const { data: balances } = await db.from("customer_balances").select("*");
-  const balBy = new Map(
-    (balances ?? []).map((b) => [b.customer_id as number, b]),
-  );
+  const balBy = new Map((balances ?? []).map((b) => [b.customer_id as number, b]));
 
   sheet(
     wb,
@@ -702,9 +658,7 @@ export async function GET(req: NextRequest) {
     .from("v_product_prices")
     .select("product_id, avg_buy_paise, avg_sell_paise")
     .eq("depot_id", depot);
-  const priceBy = new Map(
-    (prices ?? []).map((p) => [p.product_id as number, p]),
-  );
+  const priceBy = new Map((prices ?? []).map((p) => [p.product_id as number, p]));
 
   sheet(
     wb,
@@ -766,11 +720,7 @@ export async function GET(req: NextRequest) {
   );
 
   const buf = await wb.xlsx.writeBuffer();
-  const safe = (
-    (depotRow?.company_name as string) ||
-    scope.depotName ||
-    "depot"
-  )
+  const safe = ((depotRow?.company_name as string) || scope.depotName || "depot")
     .replace(/[^a-z0-9]+/gi, "-")
     .toLowerCase();
 

@@ -183,13 +183,10 @@ export default function NotificationsClient({
   }
 
   function doSnooze(key: string, at: Date) {
-    run(
-      () => snoozeAlertAction(key, toLocalInput(at)),
-      () => {
-        setSnoozing(null);
-        setSnoozeAt("");
-      },
-    );
+    run(() => snoozeAlertAction(key, toLocalInput(at)), () => {
+      setSnoozing(null);
+      setSnoozeAt("");
+    });
   }
 
   function openNew() {
@@ -330,16 +327,12 @@ export default function NotificationsClient({
                         ) : (
                           <Bell size={14} className="text-ink-subtle" />
                         )}
-                        <span className="text-[13px] font-medium">
-                          {a.title}
-                        </span>
+                        <span className="text-[13px] font-medium">{a.title}</span>
                         <Pill tone={TONE[a.severity] ?? "brand"}>
                           {KIND_LABEL[a.kind] ?? a.kind}
                         </Pill>
                       </div>
-                      <div className="mt-1 text-[12px] text-ink-muted">
-                        {a.body}
-                      </div>
+                      <div className="mt-1 text-[12px] text-ink-muted">{a.body}</div>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -359,7 +352,7 @@ export default function NotificationsClient({
                         className={btnGhostCls}
                         disabled={busy}
                       >
-                        Snooze
+Snooze
                       </button>
                     </div>
                   </div>
@@ -390,23 +383,17 @@ export default function NotificationsClient({
                       </label>
                       <button
                         onClick={() =>
-                          run(
-                            () => snoozeAlertAction(a.key, snoozeAt),
-                            () => {
-                              setSnoozing(null);
-                              setSnoozeAt("");
-                            },
-                          )
+                          run(() => snoozeAlertAction(a.key, snoozeAt), () => {
+                            setSnoozing(null);
+                            setSnoozeAt("");
+                          })
                         }
                         className={btnCls}
                         disabled={busy || !snoozeAt}
                       >
                         Hide until then
                       </button>
-                      <button
-                        onClick={() => setSnoozing(null)}
-                        className={btnGhostCls}
-                      >
+                      <button onClick={() => setSnoozing(null)} className={btnGhostCls}>
                         Cancel
                       </button>
                     </div>
@@ -505,11 +492,7 @@ export default function NotificationsClient({
                 <div
                   key={r.id}
                   className={`rounded-lg border bg-surface p-3 ${
-                    r.doneAt
-                      ? "border-border opacity-60"
-                      : r.overdue
-                        ? "border-warn"
-                        : "border-border"
+                    r.doneAt ? "border-border opacity-60" : r.overdue ? "border-warn" : "border-border"
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -536,18 +519,12 @@ export default function NotificationsClient({
 
                     <div className="flex shrink-0 items-center gap-1.5">
                       <button
-                        onClick={() =>
-                          run(() => completeReminderAction(r.id, !r.doneAt))
-                        }
+                        onClick={() => run(() => completeReminderAction(r.id, !r.doneAt))}
                         className={btnGhostCls}
                         disabled={busy}
                         title={r.doneAt ? "Reopen" : "Mark done"}
                       >
-                        {r.doneAt ? (
-                          <RotateCcw size={14} />
-                        ) : (
-                          <Check size={14} />
-                        )}
+                        {r.doneAt ? <RotateCcw size={14} /> : <Check size={14} />}
                       </button>
                       <button
                         onClick={() => openEdit(r)}
@@ -581,15 +558,12 @@ export default function NotificationsClient({
       {tab === "snoozed" && (
         <div className="space-y-3">
           <p className="text-[12px] text-ink-muted">
-            Hidden for now, and coming back on their own. Nothing is ever lost —
-            bring one back early if you want it in front of you again.
+            Hidden for now, and coming back on their own. Nothing is ever lost — bring
+            one back early if you want it in front of you again.
           </p>
 
           {snoozed.length === 0 ? (
-            <Empty
-              title="Nothing snoozed"
-              hint="Everything is on the alerts list."
-            />
+            <Empty title="Nothing snoozed" hint="Everything is on the alerts list." />
           ) : (
             <div className="overflow-x-auto rounded-lg border border-border bg-surface">
               <table className="w-full min-w-[520px] text-[13px]">

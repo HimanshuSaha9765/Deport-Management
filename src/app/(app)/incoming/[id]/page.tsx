@@ -46,9 +46,10 @@ export default async function IncomingBillPage({
     p_date: bill.arrival_date,
   });
   const stockBy = Object.fromEntries(
-    (
-      (snapshot ?? []) as unknown as { product_id: number; pieces: number }[]
-    ).map((s) => [s.product_id, s.pieces]),
+    ((snapshot ?? []) as unknown as { product_id: number; pieces: number }[]).map((s) => [
+      s.product_id,
+      s.pieces,
+    ]),
   );
 
   const depot = bill.depots as unknown as {

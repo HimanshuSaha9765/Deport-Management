@@ -48,43 +48,31 @@ export default async function NewOutgoingPage({
   }
 
   const [custRes, catRes, prodRes, stockRes, priceRes] = await Promise.all([
-    db
-      .from("customers")
-      .select("id, name, phone")
-      .eq("depot_id", scope.depotId)
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("categories")
-      .select("id, name")
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("products")
-      .select(
-        "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, product_packings(pieces_per_box)",
-      )
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("product_stock")
-      .select("product_id, pieces")
-      .eq("depot_id", scope.depotId),
-    db
-      .from("v_product_prices")
-      .select("product_id, avg_sell_paise, avg_buy_paise")
+      db
+        .from("customers")
+        .select("id, name, phone")
+        .eq("depot_id", scope.depotId)
+        .eq("is_active", true)
+        .order("name"),
+      db.from("categories").select("id, name").eq("is_active", true).order("name"),
+      db
+        .from("products")
+        .select(
+          "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, product_packings(pieces_per_box)",
+        )
+        .eq("is_active", true)
+        .order("name"),
+      db.from("product_stock").select("product_id, pieces").eq("depot_id", scope.depotId),
+      db
+        .from("v_product_prices")
+        .select("product_id, avg_sell_paise, avg_buy_paise")
       .eq("depot_id", scope.depotId),
   ]);
 
   // a failed lookup and an empty master look the same in a dropdown; on an
   // entry form that silence would be read as "there are no customers"
   const loadError =
-    custRes.error ??
-    catRes.error ??
-    prodRes.error ??
-    stockRes.error ??
-    priceRes.error ??
-    null;
+    custRes.error ?? catRes.error ?? prodRes.error ?? stockRes.error ?? priceRes.error ?? null;
   if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
@@ -111,10 +99,7 @@ export default async function NewOutgoingPage({
   }
 
   const sellBy = Object.fromEntries(
-    (prices ?? []).map((p) => [
-      p.product_id,
-      p.avg_sell_paise as number | null,
-    ]),
+    (prices ?? []).map((p) => [p.product_id, p.avg_sell_paise as number | null]),
   );
   // last resort when a product has never been sold anywhere: the buy price,
   // so the box is at least in the right order of magnitude
@@ -135,9 +120,7 @@ export default async function NewOutgoingPage({
       material: p.material,
       code: p.code,
     }),
-    packings: (p.product_packings ?? [])
-      .map((x) => x.pieces_per_box)
-      .sort((a, b) => b - a),
+    packings: (p.product_packings ?? []).map((x) => x.pieces_per_box).sort((a, b) => b - a),
     stock: stockBy[p.id] ?? 0,
     avgSell: sellBy[p.id] ?? null,
     avgBuy: buyBy[p.id] ?? null,

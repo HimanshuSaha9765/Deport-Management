@@ -11,41 +11,27 @@ export default async function CustomersPage() {
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
 
-  const [
-    { data: customers },
-    { data: balances },
-    { data: fyBills },
-    { data: settings },
-    { data: modes },
-  ] = await Promise.all([
-    db
-      .from("customers")
-      .select("*")
-      .eq("depot_id", scope.depotId)
-      .order("name"),
-    db.from("customer_balances").select("*"),
-    db
-      .from("sales_bills")
-      .select("customer_id, gross_paise, return_paise, adjust_paise")
-      .eq("depot_id", scope.depotId)
-      .gte("bill_date", fy.start)
-      .lte("bill_date", fy.end),
-    db.from("settings").select("default_credit_days").eq("id", true).single(),
-    db.from("payment_modes").select("id, name"),
-  ]);
+  const [{ data: customers }, { data: balances }, { data: fyBills }, { data: settings }, { data: modes }] =
+    await Promise.all([
+      db.from("customers").select("*").eq("depot_id", scope.depotId).order("name"),
+      db.from("customer_balances").select("*"),
+      db
+        .from("sales_bills")
+        .select("customer_id, gross_paise, return_paise, adjust_paise")
+        .eq("depot_id", scope.depotId)
+        .gte("bill_date", fy.start)
+        .lte("bill_date", fy.end),
+      db.from("settings").select("default_credit_days").eq("id", true).single(),
+      db.from("payment_modes").select("id, name"),
+    ]);
 
-  const balBy = Object.fromEntries(
-    (balances ?? []).map((b) => [b.customer_id, b]),
-  );
+  const balBy = Object.fromEntries((balances ?? []).map((b) => [b.customer_id, b]));
   const modeName = Object.fromEntries((modes ?? []).map((m) => [m.id, m.name]));
 
   const fyTotal: Record<number, number> = {};
   for (const b of fyBills ?? []) {
     fyTotal[b.customer_id] =
-      (fyTotal[b.customer_id] ?? 0) +
-      b.gross_paise -
-      b.return_paise -
-      b.adjust_paise;
+      (fyTotal[b.customer_id] ?? 0) + b.gross_paise - b.return_paise - b.adjust_paise;
   }
 
   // payments that ARRIVED in this year, by payment date
@@ -55,10 +41,7 @@ export default async function CustomersPage() {
     .eq("depot_id", scope.depotId)
     .gte("pay_date", fy.start)
     .lte("pay_date", fy.end);
-  const totalPaymentsFy = (paymentsFy ?? []).reduce(
-    (s2, p) => s2 + p.amount_paise,
-    0,
-  );
+  const totalPaymentsFy = (paymentsFy ?? []).reduce((s2, p) => s2 + p.amount_paise, 0);
 
   return (
     <CustomersClient
@@ -84,9 +67,7 @@ export default async function CustomersPage() {
           lastBillAmount: b?.last_bill_amount ?? null,
           lastPayDate: b?.last_pay_date ?? null,
           lastPayAmount: b?.last_pay_amount ?? null,
-          lastPayMode: b?.last_pay_mode_id
-            ? (modeName[b.last_pay_mode_id] ?? null)
-            : null,
+          lastPayMode: b?.last_pay_mode_id ? (modeName[b.last_pay_mode_id] ?? null) : null,
         };
       })}
     />

@@ -18,8 +18,7 @@ export async function createAuthClient() {
         getAll: () => store.getAll(),
         setAll: (list) => {
           try {
-            for (const { name, value, options } of list)
-              store.set(name, value, options);
+            for (const { name, value, options } of list) store.set(name, value, options);
           } catch {
             // called from a Server Component — middleware refreshes instead
           }

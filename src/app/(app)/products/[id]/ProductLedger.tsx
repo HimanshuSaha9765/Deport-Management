@@ -52,9 +52,7 @@ export default function ProductLedger({
   rows: LedgerRow[];
 }) {
   const router = useRouter();
-  const [dir, setDir] = useState<
-    "all" | "in" | "out" | "return" | "adjustment" | "damage"
-  >("all");
+  const [dir, setDir] = useState<"all" | "in" | "out" | "return" | "adjustment" | "damage">("all");
   const [sort, setSort] = useState<Sort>("oldest");
 
   const shown = useMemo(() => {
@@ -68,22 +66,18 @@ export default function ProductLedger({
           : dir === "out"
             ? rows.filter((r) => r.source === "sale")
             : rows.filter((r) => r.source === dir);
+    // Same day: NEVER re-sort by entry id — the database already returns
+    // incoming before outgoing within a day (migration 37). Sorting only by
+    // date (a stable sort) preserves that order; comparing move_id here is
+    // what brought outgoing-back-in-front after 37 shipped.
     const byDate = (a: LedgerRow, b: LedgerRow) =>
-      a.move_date === b.move_date
-        ? a.move_id - b.move_id
-        : a.move_date < b.move_date
-          ? -1
-          : 1;
+      a.move_date < b.move_date ? -1 : a.move_date > b.move_date ? 1 : 0;
     switch (sort) {
       case "latest":
-        // days newest first, but WITHIN a day keep entry order — flipping it
-        // made the same-day running stock read backwards
+        // days newest first, but WITHIN a day keep the database's order
+        // (incoming before outgoing, migration 37)
         return list.sort((a, b) =>
-          a.move_date === b.move_date
-            ? a.move_id - b.move_id
-            : a.move_date < b.move_date
-              ? 1
-              : -1,
+          a.move_date < b.move_date ? 1 : a.move_date > b.move_date ? -1 : 0,
         );
       case "highPieces":
         return list.sort((a, b) => Math.abs(b.pieces) - Math.abs(a.pieces));
@@ -101,23 +95,15 @@ export default function ProductLedger({
   const totalOut = sum((r) => r.source === "sale");
   const totalReturned = sum((r) => r.source === "return");
   const totalDamaged = sum((r) => r.source === "damage");
-  const closing = rows.length
-    ? rows[rows.length - 1].running_stock
-    : openingStock;
+  const closing = rows.length ? rows[rows.length - 1].running_stock : openingStock;
   // NB: `rows` arrives from fn_product_ledger already in date order, so the
   // last one is the true closing figure regardless of how the table is sorted.
 
   return (
     <div className="space-y-4">
       <div className="no-print space-y-4">
-        <PageHeader
-          title={productName}
-          subtitle={`${category} · ${depotName} · ${fyLabel}`}
-        >
-          <button
-            onClick={() => router.push("/products")}
-            className={btnGhostCls}
-          >
+        <PageHeader title={productName} subtitle={`${category} · ${depotName} · ${fyLabel}`}>
+          <button onClick={() => router.push("/products")} className={btnGhostCls}>
             <span className="inline-flex items-center gap-1.5">
               <ArrowLeft size={14} /> All products
             </span>
@@ -138,24 +124,15 @@ export default function ProductLedger({
             { label: "Damaged / lost", value: totalDamaged, tone: "text-neg" },
             { label: "Closing stock", value: closing, tone: "" },
           ].map((c) => (
-            <div
-              key={c.label}
-              className="rounded-lg border border-border bg-surface p-3"
-            >
-              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
-                {c.label}
-              </div>
-              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>
-                {c.value}
-              </div>
+            <div key={c.label} className="rounded-lg border border-border bg-surface p-3">
+              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">{c.label}</div>
+              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>{c.value}</div>
             </div>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            ["all", "in", "out", "return", "adjustment", "damage"] as const
-          ).map((d) => (
+          {(["all", "in", "out", "return", "adjustment", "damage"] as const).map((d) => (
             <button
               key={d}
               onClick={() => setDir(d)}
@@ -178,9 +155,7 @@ export default function ProductLedger({
             </button>
           ))}
 
-          <span className="ml-3 text-[11px] uppercase tracking-wide text-ink-subtle">
-            Sort
-          </span>
+          <span className="ml-3 text-[11px] uppercase tracking-wide text-ink-subtle">Sort</span>
           {SORTS.map((o) => (
             <button
               key={o.id}
@@ -198,9 +173,8 @@ export default function ProductLedger({
 
         {sort !== "oldest" && (
           <div className="rounded-lg border border-border bg-warn-soft/40 px-3 py-2 text-[12px] text-ink-muted">
-            The Stock column is the running balance in date order. While another
-            sort is applied it stays attached to its own movement, so it will
-            not read top to bottom.
+            The Stock column is the running balance in date order. While another sort is
+            applied it stays attached to its own movement, so it will not read top to bottom.
           </div>
         )}
 
@@ -232,9 +206,7 @@ export default function ProductLedger({
                   <td className="px-3 py-1.5 text-[12px]" colSpan={10}>
                     Opening stock carried into {fyLabel}
                   </td>
-                  <td className="tabular px-3 py-1.5 text-right font-medium">
-                    {openingStock}
-                  </td>
+                  <td className="tabular px-3 py-1.5 text-right font-medium">{openingStock}</td>
                 </tr>
                 {shown.map((r) => (
                   <tr
@@ -290,8 +262,7 @@ export default function ProductLedger({
                         >
                           {r.bill_no ?? r.bill_id}
                         </Link>
-                      ) : r.bill_id &&
-                        (r.source === "sale" || r.source === "return") ? (
+                      ) : r.bill_id && (r.source === "sale" || r.source === "return") ? (
                         <Link
                           href={`/outgoing/${recordSlug(r.bill_id, r.party, r.move_date)}`}
                           className="text-brand hover:underline"
@@ -302,18 +273,10 @@ export default function ProductLedger({
                         (r.bill_no ?? "—")
                       )}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {r.boxes || "—"}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {r.pieces_per_box || "—"}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {r.loose_pieces || "—"}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {r.cartons || "—"}
-                    </td>
+                    <td className="tabular px-3 py-2 text-right">{r.boxes || "—"}</td>
+                    <td className="tabular px-3 py-2 text-right">{r.pieces_per_box || "—"}</td>
+                    <td className="tabular px-3 py-2 text-right">{r.loose_pieces || "—"}</td>
+                    <td className="tabular px-3 py-2 text-right">{r.cartons || "—"}</td>
                     <td
                       className={`tabular px-3 py-2 text-right font-medium ${
                         r.direction === "in" ? "text-pos" : "text-neg"
@@ -346,19 +309,8 @@ export default function ProductLedger({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Date",
-                "Party",
-                "Type",
-                "Bill no.",
-                "Pieces",
-                "Rate",
-                "Stock",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
+              {["Date", "Party", "Type", "Bill no.", "Pieces", "Rate", "Stock"].map((h) => (
+                <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
                   {h}
                 </th>
               ))}
@@ -367,9 +319,7 @@ export default function ProductLedger({
           <tbody>
             {shown.map((r) => (
               <tr key={r.move_id}>
-                <td className="border border-black px-1.5 py-1">
-                  {r.move_date}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.move_date}</td>
                 <td className="border border-black px-1.5 py-1">{r.party}</td>
                 <td className="border border-black px-1.5 py-1">
                   {
@@ -383,18 +333,12 @@ export default function ProductLedger({
                     }[r.source]
                   }
                 </td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.bill_no ?? "—"}
-                </td>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {r.pieces}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.bill_no ?? "—"}</td>
+                <td className="border border-black px-1.5 py-1 text-right">{r.pieces}</td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {r.rate_paise ? formatPaise(r.rate_paise) : "—"}
                 </td>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {r.running_stock}
-                </td>
+                <td className="border border-black px-1.5 py-1 text-right">{r.running_stock}</td>
               </tr>
             ))}
           </tbody>

@@ -10,13 +10,7 @@ export type PrintBill = {
   billNo: string;
   billDate: string;
   total: number;
-  lines: {
-    id: number;
-    description: string;
-    pieces: number;
-    rate: number;
-    amount: number;
-  }[];
+  lines: { id: number; description: string; pieces: number; rate: number; amount: number }[];
 };
 
 /**
@@ -33,7 +27,7 @@ export default function BulkPrint({
   heading,
   partyLabel,
 }: {
-  company: { name: string; address: string; phone: string; show?: boolean };
+  company: { name: string; address: string; phone: string ; show?: boolean };
   bills: PrintBill[];
   heading: string;
   partyLabel: string;
@@ -55,9 +49,8 @@ export default function BulkPrint({
   return (
     <div className="print-area bg-white p-6 text-ink">
       <div className="no-print mb-4 rounded-lg border border-border bg-surface px-3 py-2 text-[12px] text-ink-muted">
-        {heading} · {bills.length} bill{bills.length === 1 ? "" : "s"}. The
-        print dialog opens by itself — choose <strong>Save as PDF</strong>.
-        Close this tab afterwards.
+        {heading} · {bills.length} bill{bills.length === 1 ? "" : "s"}. The print dialog opens
+        by itself — choose <strong>Save as PDF</strong>. Close this tab afterwards.
       </div>
 
       {bills.map((b, i) => (
@@ -69,12 +62,8 @@ export default function BulkPrint({
           {company.show !== false && (
             <div className="mb-4 text-center">
               <div className="text-[17px] font-bold">{company.name}</div>
-              {company.address && (
-                <div className="text-[11px]">{company.address}</div>
-              )}
-              {company.phone && (
-                <div className="text-[11px]">{company.phone}</div>
-              )}
+              {company.address && <div className="text-[11px]">{company.address}</div>}
+              {company.phone && <div className="text-[11px]">{company.phone}</div>}
             </div>
           )}
 
@@ -92,18 +81,12 @@ export default function BulkPrint({
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr>
-                <th className="border border-black px-1.5 py-1 text-left font-semibold">
-                  Sr No.
-                </th>
+                <th className="border border-black px-1.5 py-1 text-left font-semibold">Sr No.</th>
                 <th className="border border-black px-1.5 py-1 text-left font-semibold">
                   Description
                 </th>
-                <th className="border border-black px-1.5 py-1 text-right font-semibold">
-                  Qty
-                </th>
-                <th className="border border-black px-1.5 py-1 text-right font-semibold">
-                  Rate
-                </th>
+                <th className="border border-black px-1.5 py-1 text-right font-semibold">Qty</th>
+                <th className="border border-black px-1.5 py-1 text-right font-semibold">Rate</th>
                 <th className="border border-black px-1.5 py-1 text-right font-semibold">
                   Amount
                 </th>
@@ -113,12 +96,8 @@ export default function BulkPrint({
               {b.lines.map((l, idx) => (
                 <tr key={l.id}>
                   <td className="border border-black px-1.5 py-1">{idx + 1}</td>
-                  <td className="border border-black px-1.5 py-1">
-                    {l.description}
-                  </td>
-                  <td className="border border-black px-1.5 py-1 text-right">
-                    {l.pieces}
-                  </td>
+                  <td className="border border-black px-1.5 py-1">{l.description}</td>
+                  <td className="border border-black px-1.5 py-1 text-right">{l.pieces}</td>
                   <td className="border border-black px-1.5 py-1 text-right">
                     {formatPaise(l.rate)}
                   </td>
@@ -128,10 +107,7 @@ export default function BulkPrint({
                 </tr>
               ))}
               <tr>
-                <td
-                  colSpan={4}
-                  className="border border-black px-1.5 py-1 text-right font-bold"
-                >
+                <td colSpan={4} className="border border-black px-1.5 py-1 text-right font-bold">
                   Grand Total
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right font-bold">

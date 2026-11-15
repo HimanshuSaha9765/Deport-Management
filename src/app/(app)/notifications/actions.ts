@@ -26,10 +26,7 @@ export async function snoozeAlertAction(
   if (Number.isNaN(until.getTime()))
     return { ok: false, message: "That date and time could not be read." };
   if (until.getTime() <= Date.now())
-    return {
-      ok: false,
-      message: "Pick a time in the future to be reminded again.",
-    };
+    return { ok: false, message: "Pick a time in the future to be reminded again." };
 
   const { error } = await db.rpc("fn_snooze_alert", {
     p_user: user.id,
@@ -40,10 +37,7 @@ export async function snoozeAlertAction(
 
   revalidatePath("/notifications");
   revalidatePath("/", "layout");
-  return {
-    ok: true,
-    message: `Hidden until ${until.toLocaleString("en-IN")}.`,
-  };
+  return { ok: true, message: `Hidden until ${until.toLocaleString("en-IN")}.` };
 }
 
 export async function unsnoozeAlertAction(key: string): Promise<ActionResult> {
@@ -140,10 +134,7 @@ export async function deleteReminderAction(id: number): Promise<ActionResult> {
 }
 
 /** Polled by the bell in the topbar. Deliberately tiny. */
-export async function alertCountAction(): Promise<{
-  total: number;
-  high: number;
-}> {
+export async function alertCountAction(): Promise<{ total: number; high: number }> {
   try {
     const user = await assertUser();
     const scope = await getScope(user);

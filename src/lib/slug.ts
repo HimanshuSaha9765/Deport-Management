@@ -18,10 +18,7 @@ export function slugify(text: string): string {
 }
 
 /** Build "<id>-<name>-<date>", skipping any blank part. */
-export function recordSlug(
-  id: number,
-  ...parts: (string | null | undefined)[]
-): string {
+export function recordSlug(id: number, ...parts: (string | null | undefined)[]): string {
   const tail = parts
     .map((p) => slugify(String(p ?? "")))
     .filter(Boolean)

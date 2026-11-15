@@ -37,9 +37,7 @@ export default async function AuditPage({
 
   let query = db
     .from("audit_log")
-    .select(
-      "id, at, entity, entity_id, action, actor, depot_id, fy_start_year, summary, details",
-    )
+    .select("id, at, entity, entity_id, action, actor, depot_id, fy_start_year, summary, details")
     .order("at", { ascending: false })
     .order("id", { ascending: false })
     .limit(500);

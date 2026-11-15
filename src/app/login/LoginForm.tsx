@@ -12,11 +12,7 @@ const initial: LoginState = { error: null };
  * The idle sign-out drops the user here with ?reason=idle. A toast says WHY,
  * so the empty login box is never a surprise — request 17, item 5.
  */
-export default function LoginForm({
-  signedOutIdle,
-}: {
-  signedOutIdle: boolean;
-}) {
+export default function LoginForm({ signedOutIdle }: { signedOutIdle: boolean }) {
   const [state, action, pending] = useActionState(loginAction, initial);
   const [show, setShow] = useState(false);
   const [toast, setToast] = useState(signedOutIdle);
@@ -42,12 +38,8 @@ export default function LoginForm({
           <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
             DM
           </div>
-          <h1 className="text-lg font-semibold tracking-tight">
-            Depot Manager
-          </h1>
-          <p className="mt-0.5 text-[13px] text-ink-muted">
-            Sign in to continue
-          </p>
+          <h1 className="text-lg font-semibold tracking-tight">Depot Manager</h1>
+          <p className="mt-0.5 text-[13px] text-ink-muted">Sign in to continue</p>
         </div>
 
         <form
@@ -55,10 +47,7 @@ export default function LoginForm({
           className="space-y-3.5 rounded-lg border border-border bg-surface p-5"
         >
           <div>
-            <label
-              htmlFor="username"
-              className="mb-1 block text-[12px] font-medium text-ink-muted"
-            >
+            <label htmlFor="username" className="mb-1 block text-[12px] font-medium text-ink-muted">
               Username
             </label>
             <input
@@ -72,10 +61,7 @@ export default function LoginForm({
           </div>
 
           <div>
-            <label
-              htmlFor="password"
-              className="mb-1 block text-[12px] font-medium text-ink-muted"
-            >
+            <label htmlFor="password" className="mb-1 block text-[12px] font-medium text-ink-muted">
               Password
             </label>
             <div className="relative">
@@ -100,9 +86,7 @@ export default function LoginForm({
           </div>
 
           {state.error && (
-            <p className="rounded-md bg-neg-soft px-3 py-2 text-[12px] text-neg">
-              {state.error}
-            </p>
+            <p className="rounded-md bg-neg-soft px-3 py-2 text-[12px] text-neg">{state.error}</p>
           )}
 
           <button
@@ -129,8 +113,7 @@ export default function LoginForm({
           <div className="flex-1 text-[13px]">
             <div className="font-medium">Signed out automatically</div>
             <div className="mt-0.5 text-ink-muted">
-              You were inactive for a while. Nothing was lost — sign in to
-              continue.
+              You were inactive for a while. Nothing was lost — sign in to continue.
             </div>
           </div>
           <button

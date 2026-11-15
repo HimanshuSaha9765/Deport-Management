@@ -20,14 +20,7 @@ export type AuditInput = {
   /** sales_bill | purchase_bill | payment | supplier_payment | expense |
    *  return | damage | correction | customer | supplier | auth */
   entity: string;
-  action:
-    | "create"
-    | "update"
-    | "delete"
-    | "login"
-    | "logout"
-    | "logout_idle"
-    | "login_failed";
+  action: "create" | "update" | "delete" | "login" | "logout" | "logout_idle" | "login_failed";
   summary: string;
   actor?: string | null;
   entityId?: number | null;
@@ -86,9 +79,7 @@ type ProductAttrs = {
   code: string | null;
 };
 
-export async function productNames(
-  ids: number[],
-): Promise<Record<number, string>> {
+export async function productNames(ids: number[]): Promise<Record<number, string>> {
   const unique = [...new Set(ids)].filter((n) => Number.isFinite(n));
   if (unique.length === 0) return {};
   const { data, error } = await db
@@ -116,12 +107,9 @@ export async function productNames(
 }
 
 /** Lines annotated with product names, ready for the details JSON. */
-export async function annotateLines<T extends { product_id: number }>(
-  lines: T[],
-): Promise<(T & { product?: string })[]> {
+export async function annotateLines<
+  T extends { product_id: number },
+>(lines: T[]): Promise<(T & { product?: string })[]> {
   const names = await productNames(lines.map((l) => l.product_id));
-  return lines.map((l) => ({
-    ...l,
-    product: names[l.product_id] ?? `#${l.product_id}`,
-  }));
+  return lines.map((l) => ({ ...l, product: names[l.product_id] ?? `#${l.product_id}` }));
 }

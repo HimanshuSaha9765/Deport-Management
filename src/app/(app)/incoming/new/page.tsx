@@ -50,28 +50,21 @@ export default async function NewIncomingPage({
   }
 
   const [supRes, catRes, prodRes, stockRes] = await Promise.all([
-    db
-      .from("suppliers")
-      .select("id, name, kind")
-      .eq("depot_id", scope.depotId)
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("categories")
-      .select("id, name")
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("products")
-      .select(
-        "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, product_packings(pieces_per_box)",
-      )
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("product_stock")
-      .select("product_id, pieces")
-      .eq("depot_id", scope.depotId),
+      db
+        .from("suppliers")
+        .select("id, name, kind")
+        .eq("depot_id", scope.depotId)
+        .eq("is_active", true)
+        .order("name"),
+      db.from("categories").select("id, name").eq("is_active", true).order("name"),
+      db
+        .from("products")
+        .select(
+          "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, product_packings(pieces_per_box)",
+        )
+        .eq("is_active", true)
+        .order("name"),
+    db.from("product_stock").select("product_id, pieces").eq("depot_id", scope.depotId),
   ]);
 
   /**
@@ -120,9 +113,7 @@ export default async function NewIncomingPage({
       material: p.material,
       code: p.code,
     }),
-    packings: (p.product_packings ?? [])
-      .map((x) => x.pieces_per_box)
-      .sort((a, b) => b - a),
+    packings: (p.product_packings ?? []).map((x) => x.pieces_per_box).sort((a, b) => b - a),
     stock: stockBy[p.id] ?? 0,
   }));
 

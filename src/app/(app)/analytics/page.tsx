@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase/admin";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
 import AnalyticsClient from "./AnalyticsClient";
@@ -11,7 +11,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{ dormant?: string; dead?: string }>;
 }) {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const scope = await getScope(user);
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
@@ -53,17 +53,8 @@ export default async function AnalyticsPage({
   ]);
 
   const firstError = [
-    dormant,
-    highestDue,
-    topPurchase,
-    topPayment,
-    lowStock,
-    topProducts,
-    score,
-    margin,
-    lead,
-    mom,
-    dead,
+    dormant, highestDue, topPurchase, topPayment, lowStock,
+    topProducts, score, margin, lead, mom, dead,
   ].find((r) => r.error)?.error;
 
   if (firstError) {
@@ -78,8 +69,7 @@ export default async function AnalyticsPage({
     );
   }
 
-  const rows = (r: { data: unknown }) =>
-    (r.data ?? []) as Record<string, unknown>[];
+  const rows = (r: { data: unknown }) => (r.data ?? []) as Record<string, unknown>[];
 
   return (
     <AnalyticsClient

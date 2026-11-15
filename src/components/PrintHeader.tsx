@@ -14,9 +14,7 @@ export default function PrintHeader({ company }: { company: Company }) {
 
   return (
     <div className="mb-4 text-center">
-      {company.name && (
-        <div className="text-[17px] font-bold">{company.name}</div>
-      )}
+      {company.name && <div className="text-[17px] font-bold">{company.name}</div>}
       {company.address && <div className="text-[11px]">{company.address}</div>}
     </div>
   );

@@ -38,31 +38,24 @@ export default async function CustomerPage({
 
   const { data: customer } = await db
     .from("customers")
-    .select(
-      "id, name, phone, depot_id, credit_days, opening_due, opening_advance",
-    )
+    .select("id, name, phone, depot_id, credit_days, opening_due, opening_advance")
     .eq("id", customerId)
     .single();
   if (!customer || customer.depot_id !== scope.depotId) notFound();
 
-  const [{ data: bills }, { data: cartonRows }, { data: balance }] =
-    await Promise.all([
-      db
-        .from("v_sales_bill_list")
-        .select("*")
-        .eq("customer_id", customerId)
-        .eq("depot_id", scope.depotId)
-        .gte("bill_date", from)
-        .lte("bill_date", to)
-        .order("bill_date", { ascending: true })
-        .order("id", { ascending: true }),
-      db.from("v_sales_bill_cartons").select("bill_id, cartons"),
-      db
-        .from("customer_balances")
-        .select("*")
-        .eq("customer_id", customerId)
-        .maybeSingle(),
-    ]);
+  const [{ data: bills }, { data: cartonRows }, { data: balance }] = await Promise.all([
+    db
+      .from("v_sales_bill_list")
+      .select("*")
+      .eq("customer_id", customerId)
+      .eq("depot_id", scope.depotId)
+      .gte("bill_date", from)
+      .lte("bill_date", to)
+      .order("bill_date", { ascending: true })
+      .order("id", { ascending: true }),
+    db.from("v_sales_bill_cartons").select("bill_id, cartons"),
+    db.from("customer_balances").select("*").eq("customer_id", customerId).maybeSingle(),
+  ]);
 
   // Opening balance = what was owed the day before this year started.
   // Meaningless when every year is on show, so it is zero there.
@@ -93,8 +86,7 @@ export default async function CustomerPage({
     .select("bill_id, product_id")
     .in("bill_id", ids.length ? ids : [-1]);
   const productsBy: Record<number, Set<number>> = {};
-  for (const l of lines ?? [])
-    (productsBy[l.bill_id] ??= new Set()).add(l.product_id);
+  for (const l of lines ?? []) (productsBy[l.bill_id] ??= new Set()).add(l.product_id);
 
   // Received in this FY = money that ARRIVED in this FY, by payment date.
   // Reading it off the bills would park a payment made today under last
@@ -122,9 +114,7 @@ export default async function CustomerPage({
         phone: depot?.phone ?? "",
         show: await printHeaderEnabled(),
       }}
-      fyLabel={
-        allYears ? "all years" : `${scope.fy}-${String(scope.fy + 1).slice(2)}`
-      }
+      fyLabel={allYears ? "all years" : `${scope.fy}-${String(scope.fy + 1).slice(2)}`}
       allYears={allYears}
       openingBalance={Number(opening ?? 0)}
       receivedInFy={Number(receivedFy ?? 0)}

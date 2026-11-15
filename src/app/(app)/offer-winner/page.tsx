@@ -1,5 +1,5 @@
 import { db } from "@/lib/supabase/admin";
-import { requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
 import { makeFY } from "@/lib/fy";
@@ -12,7 +12,7 @@ export default async function OfferWinnerPage({
 }: {
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
   const sp = await searchParams;
@@ -42,9 +42,7 @@ export default async function OfferWinnerPage({
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not work out the winners.</strong>
         <div className="mt-1 font-mono text-[11px]">{error.message}</div>
-        <div className="mt-1 text-ink-muted">
-          Run migrations 21 and 22 in Supabase.
-        </div>
+        <div className="mt-1 text-ink-muted">Run migrations 21 and 22 in Supabase.</div>
       </div>
     );
   }

@@ -60,19 +60,28 @@ export function istParts(d: Date = new Date()) {
 export function stampIST(d: Date = new Date()): string {
   const p = istParts(d);
   const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
   ];
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(p.day)} ${months[p.month - 1]} ${p.year}, ${pad(p.hour)}:${pad(p.minute)}`;
+}
+
+/**
+ * Entry-date guard: a real, COMPLETE calendar date. Catches the "typed only
+ * 26 as the year" class of mistake (a bill once landed in the year 0022 and
+ * poisoned outstanding/overdue while staying invisible in every FY-scoped
+ * page). Exact YYYY-MM-DD, year 2000..next year — nothing business-specific.
+ * Returns the user-facing problem, or null when the date is fine.
+ */
+export function entryDateProblem(iso: string | undefined | null): string | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    return "Enter the complete date — day, month and the FULL year (e.g. 13-01-2026).";
+  }
+  const y = Number(iso.slice(0, 4));
+  const maxY = new Date().getFullYear() + 1;
+  if (y < 2000 || y > maxY) {
+    return `The year "${iso.slice(0, 4)}" looks wrong. Type all four digits of the year (e.g. 2026).`;
+  }
+  return null;
 }

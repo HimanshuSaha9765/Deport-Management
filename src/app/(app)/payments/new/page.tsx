@@ -41,25 +41,18 @@ export default async function NewPaymentPage({
   }
 
   const [custRes, modeRes, setRes, balRes] = await Promise.all([
-    db
-      .from("customers")
-      .select("id, name, phone")
-      .eq("depot_id", scope.depotId)
-      .eq("is_active", true)
-      .order("name"),
-    db
-      .from("payment_modes")
-      .select("id, name, kind")
-      .eq("is_active", true)
-      .order("name"),
-    db.from("settings").select("roundoff_limit_paise").single(),
-    db
-      .from("customer_balances")
-      .select("customer_id, outstanding_paise, advance_paise"),
+      db
+        .from("customers")
+        .select("id, name, phone")
+        .eq("depot_id", scope.depotId)
+        .eq("is_active", true)
+        .order("name"),
+      db.from("payment_modes").select("id, name, kind").eq("is_active", true).order("name"),
+      db.from("settings").select("roundoff_limit_paise").single(),
+    db.from("customer_balances").select("customer_id, outstanding_paise, advance_paise"),
   ]);
 
-  const loadError =
-    custRes.error ?? modeRes.error ?? setRes.error ?? balRes.error ?? null;
+  const loadError = custRes.error ?? modeRes.error ?? setRes.error ?? balRes.error ?? null;
   if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">

@@ -19,25 +19,18 @@ export default async function BillsPage({
   const sp = await searchParams;
   const allYears = sp.years === "all";
 
-  let q = db
-    .from("v_sales_bill_list")
-    .select("*")
-    .eq("depot_id", scope.depotId);
+  let q = db.from("v_sales_bill_list").select("*").eq("depot_id", scope.depotId);
   if (!allYears) q = q.gte("bill_date", fy.start).lte("bill_date", fy.end);
 
-  const [{ data, error }, { data: depot }, { data: returns }] =
-    await Promise.all([
-      q.order("bill_date", { ascending: false }),
-      db
-        .from("depots")
-        .select("name, company_name, address")
-        .eq("id", scope.depotId)
-        .single(),
-      db
-        .from("v_return_list")
-        .select("bill_id, total_paise")
-        .eq("depot_id", scope.depotId),
-    ]);
+  const [{ data, error }, { data: depot }, { data: returns }] = await Promise.all([
+    q.order("bill_date", { ascending: false }),
+    db
+      .from("depots")
+      .select("name, company_name, address")
+      .eq("id", scope.depotId)
+      .single(),
+    db.from("v_return_list").select("bill_id, total_paise").eq("depot_id", scope.depotId),
+  ]);
 
   if (error) {
     return (
@@ -52,8 +45,7 @@ export default async function BillsPage({
   for (const r of returns ?? [])
     returnBy.set(
       r.bill_id as number,
-      (returnBy.get(r.bill_id as number) ?? 0) +
-        ((r.total_paise as number) ?? 0),
+      (returnBy.get(r.bill_id as number) ?? 0) + ((r.total_paise as number) ?? 0),
     );
 
   // customer names, resolved once
@@ -61,9 +53,7 @@ export default async function BillsPage({
     .from("customers")
     .select("id, name")
     .eq("depot_id", scope.depotId);
-  const nameOf = new Map(
-    (custs ?? []).map((c) => [c.id as number, c.name as string]),
-  );
+  const nameOf = new Map((custs ?? []).map((c) => [c.id as number, c.name as string]));
 
   const rows = (data ?? []).map((b: Record<string, unknown>) => ({
     id: b.id as number,

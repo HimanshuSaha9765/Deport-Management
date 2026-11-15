@@ -3,13 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Printer, Search } from "lucide-react";
-import {
-  Empty,
-  PageHeader,
-  btnCls,
-  btnGhostCls,
-  inputCls,
-} from "@/components/ui";
+import { Empty, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { KpiRow } from "@/components/DateRange";
@@ -55,7 +49,7 @@ export default function ProductRecordClient({
 }: {
   rows: Row[];
   categories: string[];
-  company: { name: string; address: string; show?: boolean };
+  company: { name: string; address: string ; show?: boolean };
   depotName: string;
   fyLabel: string;
 }) {
@@ -71,9 +65,7 @@ export default function ProductRecordClient({
   const productsInCat = useMemo(
     () =>
       Array.from(
-        new Set(
-          rows.filter((r) => !cat || r.category === cat).map((r) => r.name),
-        ),
+        new Set(rows.filter((r) => !cat || r.category === cat).map((r) => r.name)),
       ).sort((a, b) => a.localeCompare(b)),
     [rows, cat],
   );
@@ -93,10 +85,7 @@ export default function ProductRecordClient({
       if (stocked === "yes" && r.pieces <= 0) return false;
       if (stocked === "no" && r.pieces > 0) return false;
       if (!needle) return true;
-      return (
-        r.name.toLowerCase().includes(needle) ||
-        r.category.toLowerCase().includes(needle)
-      );
+      return r.name.toLowerCase().includes(needle) || r.category.toLowerCase().includes(needle);
     });
 
     const out = [...list];
@@ -122,9 +111,7 @@ export default function ProductRecordClient({
   const totalValue = shown.reduce((s, r) => s + r.value, 0);
   const totalPieces = shown.reduce((s, r) => s + r.pieces, 0);
   const lowCount = shown.filter((r) => r.band === "low").length;
-  const idleCount = shown.filter(
-    (r) => (r.idleDays ?? 0) >= 90 && r.pieces > 0,
-  ).length;
+  const idleCount = shown.filter((r) => (r.idleDays ?? 0) >= 90 && r.pieces > 0).length;
 
   return (
     <div className="space-y-4">
@@ -143,21 +130,10 @@ export default function ProductRecordClient({
         <KpiRow
           items={[
             { label: "Products", value: String(shown.length) },
-            {
-              label: "Pieces held",
-              value: totalPieces.toLocaleString("en-IN"),
-            },
+            { label: "Pieces held", value: totalPieces.toLocaleString("en-IN") },
             { label: "Stock value at cost", value: formatPaise(totalValue) },
-            {
-              label: "Low stock",
-              value: String(lowCount),
-              tone: lowCount ? "text-neg" : "",
-            },
-            {
-              label: "Idle 90+ days",
-              value: String(idleCount),
-              tone: idleCount ? "text-warn" : "",
-            },
+            { label: "Low stock", value: String(lowCount), tone: lowCount ? "text-neg" : "" },
+            { label: "Idle 90+ days", value: String(idleCount), tone: idleCount ? "text-warn" : "" },
           ]}
         />
 
@@ -191,11 +167,7 @@ export default function ProductRecordClient({
             ))}
           </select>
 
-          <select
-            value={prod}
-            onChange={(e) => setProd(e.target.value)}
-            className={inputCls}
-          >
+          <select value={prod} onChange={(e) => setProd(e.target.value)} className={inputCls}>
             <option value="">{cat ? `All in ${cat}` : "All products"}</option>
             {productsInCat.map((n) => (
               <option key={n} value={n}>
@@ -217,11 +189,7 @@ export default function ProductRecordClient({
             </Link>
           )}
 
-          <select
-            value={band}
-            onChange={(e) => setBand(e.target.value)}
-            className={inputCls}
-          >
+          <select value={band} onChange={(e) => setBand(e.target.value)} className={inputCls}>
             <option value="">Any band</option>
             <option value="low">Low</option>
             <option value="enough">Enough</option>
@@ -269,9 +237,7 @@ export default function ProductRecordClient({
                   <th className="px-3 py-2 font-medium">Band</th>
                   <th className="px-3 py-2 text-right font-medium">Avg buy</th>
                   <th className="px-3 py-2 text-right font-medium">Avg sell</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Value at cost
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Value at cost</th>
                   <th className="px-3 py-2 font-medium">Last movement</th>
                 </tr>
               </thead>
@@ -286,9 +252,7 @@ export default function ProductRecordClient({
                         {r.name}
                       </Link>
                       {!r.active && (
-                        <span className="ml-1.5 text-[11px] text-ink-subtle">
-                          inactive
-                        </span>
+                        <span className="ml-1.5 text-[11px] text-ink-subtle">inactive</span>
                       )}
                     </td>
                     <td className="px-3 py-2 text-ink-muted">{r.category}</td>
@@ -309,9 +273,7 @@ export default function ProductRecordClient({
                           {r.band}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-ink-subtle">
-                          no band set
-                        </span>
+                        <span className="text-[11px] text-ink-subtle">no band set</span>
                       )}
                     </td>
                     <td className="tabular px-3 py-2 text-right text-ink-muted">
@@ -327,13 +289,11 @@ export default function ProductRecordClient({
                       {r.lastMove ? (
                         <>
                           <span className="tabular">{r.lastMove}</span>
-                          {r.idleDays !== null &&
-                            r.idleDays >= 90 &&
-                            r.pieces > 0 && (
-                              <span className="ml-1.5 text-[11px] text-warn">
-                                {r.idleDays}d idle
-                              </span>
-                            )}
+                          {r.idleDays !== null && r.idleDays >= 90 && r.pieces > 0 && (
+                            <span className="ml-1.5 text-[11px] text-warn">
+                              {r.idleDays}d idle
+                            </span>
+                          )}
                         </>
                       ) : (
                         <span className="text-ink-subtle">never moved</span>
@@ -347,13 +307,9 @@ export default function ProductRecordClient({
                   <td colSpan={2} className="px-3 py-2">
                     {shown.length} product{shown.length === 1 ? "" : "s"}
                   </td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {totalPieces}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{totalPieces}</td>
                   <td colSpan={3} />
-                  <td className="tabular px-3 py-2 text-right">
-                    {formatPaise(totalValue)}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{formatPaise(totalValue)}</td>
                   <td />
                 </tr>
               </tfoot>
@@ -378,53 +334,31 @@ export default function ProductRecordClient({
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Sr",
-                "Product",
-                "Category",
-                "Stock",
-                "Band",
-                "Value",
-                "Last movement",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
-                  {h}
-                </th>
-              ))}
+              {["Sr", "Product", "Category", "Stock", "Band", "Value", "Last movement"].map(
+                (h) => (
+                  <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                    {h}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {shown.map((r, i) => (
               <tr key={`p${r.id}`}>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {i + 1}
-                </td>
+                <td className="border border-black px-1.5 py-1 text-right">{i + 1}</td>
                 <td className="border border-black px-1.5 py-1">{r.name}</td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.category}
-                </td>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {r.pieces}
-                </td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.band ?? ""}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.category}</td>
+                <td className="border border-black px-1.5 py-1 text-right">{r.pieces}</td>
+                <td className="border border-black px-1.5 py-1">{r.band ?? ""}</td>
                 <td className="border border-black px-1.5 py-1 text-right">
                   {formatPaise(r.value)}
                 </td>
-                <td className="border border-black px-1.5 py-1">
-                  {r.lastMove ?? "never"}
-                </td>
+                <td className="border border-black px-1.5 py-1">{r.lastMove ?? "never"}</td>
               </tr>
             ))}
             <tr>
-              <td
-                colSpan={5}
-                className="border border-black px-1.5 py-1 text-right font-bold"
-              >
+              <td colSpan={5} className="border border-black px-1.5 py-1 text-right font-bold">
                 Total
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-bold">

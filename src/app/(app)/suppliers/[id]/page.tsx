@@ -28,12 +28,8 @@ export default async function SupplierPage({
     .single();
   if (!supplier || supplier.depot_id !== scope.depotId) notFound();
 
-  const [
-    { data: bills },
-    { data: allBills },
-    { data: cartonRows },
-    { data: bal },
-  ] = await Promise.all([
+  const [{ data: bills }, { data: allBills }, { data: cartonRows }, { data: bal }] =
+    await Promise.all([
     db
       .from("purchase_bills")
       .select(
@@ -55,11 +51,7 @@ export default async function SupplierPage({
       .order("arrival_date", { ascending: true })
       .order("id", { ascending: true }),
     db.from("v_purchase_bill_cartons").select("bill_id, cartons"),
-    db
-      .from("v_supplier_balance")
-      .select("*")
-      .eq("supplier_id", supplierId)
-      .single(),
+    db.from("v_supplier_balance").select("*").eq("supplier_id", supplierId).single(),
   ]);
 
   const cartonsBy = Object.fromEntries(
@@ -109,8 +101,7 @@ export default async function SupplierPage({
         dispatchDate: b.dispatch_date,
         arrivalDate: b.arrival_date,
         total: b.total_paise,
-        products: new Set((b.purchase_lines ?? []).map((l) => l.product_id))
-          .size,
+        products: new Set((b.purchase_lines ?? []).map((l) => l.product_id)).size,
         cartons: cartonsBy[b.id] ?? 0,
         remaining: remainingBy[b.id] ?? b.total_paise,
       }))}

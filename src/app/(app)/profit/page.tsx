@@ -27,38 +27,16 @@ export default async function ProfitPage({
   const pTo = all ? `${startYear + 1}-03-31` : `${scope.fy + 1}-03-31`;
 
   const [summary, breakdown, months, custPage, prodPage] = await Promise.all([
-    db.rpc("fn_profit_summary", {
-      p_depot: scope.depotId,
-      p_from: pFrom,
-      p_to: pTo,
-    }),
-    db.rpc("fn_profit_expense_breakdown", {
-      p_depot: scope.depotId,
-      p_from: pFrom,
-      p_to: pTo,
-    }),
-    db.rpc("fn_profit_months", {
-      p_depot: scope.depotId,
-      p_from: pFrom,
-      p_to: pTo,
-    }),
+    db.rpc("fn_profit_summary", { p_depot: scope.depotId, p_from: pFrom, p_to: pTo }),
+    db.rpc("fn_profit_expense_breakdown", { p_depot: scope.depotId, p_from: pFrom, p_to: pTo }),
+    db.rpc("fn_profit_months", { p_depot: scope.depotId, p_from: pFrom, p_to: pTo }),
     db.rpc("fn_profit_customers", {
-      p_depot: scope.depotId,
-      p_from: pFrom,
-      p_to: pTo,
-      p_q: "",
-      p_sort: "margin",
-      p_limit: 26,
-      p_offset: 0,
+      p_depot: scope.depotId, p_from: pFrom, p_to: pTo,
+      p_q: "", p_sort: "margin", p_limit: 26, p_offset: 0,
     }),
     db.rpc("fn_profit_products", {
-      p_depot: scope.depotId,
-      p_from: pFrom,
-      p_to: pTo,
-      p_q: "",
-      p_sort: "margin",
-      p_limit: 26,
-      p_offset: 0,
+      p_depot: scope.depotId, p_from: pFrom, p_to: pTo,
+      p_q: "", p_sort: "margin", p_limit: 26, p_offset: 0,
     }),
   ]);
 
@@ -66,12 +44,8 @@ export default async function ProfitPage({
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not load profit.</strong>
-        <div className="mt-1 font-mono text-[11px]">
-          {summary.error.message}
-        </div>
-        <div className="mt-1 text-ink-muted">
-          Run the latest SQL migration in Supabase (38_profit_analytics.sql).
-        </div>
+        <div className="mt-1 font-mono text-[11px]">{summary.error.message}</div>
+        <div className="mt-1 text-ink-muted">Run the latest SQL migration in Supabase (38_profit_analytics.sql).</div>
       </div>
     );
   }
@@ -88,17 +62,10 @@ export default async function ProfitPage({
     net: Number(r.net_paise ?? 0),
     cogs: Number(r.cogs_paise ?? 0),
     margin: Number(r.margin_paise ?? 0),
-    pct:
-      r.margin_pct === null || r.margin_pct === undefined
-        ? "—"
-        : String(r.margin_pct),
+    pct: (r.margin_pct === null || r.margin_pct === undefined) ? "—" : String(r.margin_pct),
   });
-  const custList = ((custPage.data ?? []) as Record<string, unknown>[])
-    .slice(0, 25)
-    .map(toRow);
-  const prodList = ((prodPage.data ?? []) as Record<string, unknown>[])
-    .slice(0, 25)
-    .map(toRow);
+  const custList = ((custPage.data ?? []) as Record<string, unknown>[]).slice(0, 25).map(toRow);
+  const prodList = ((prodPage.data ?? []) as Record<string, unknown>[]).slice(0, 25).map(toRow);
 
   const monthPoints: MonthPoint[] = monthRows.map((m) => ({
     ym: String(m.ym),

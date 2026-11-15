@@ -12,10 +12,7 @@ import type { ActionResult } from "@/components/ui";
  */
 
 function fail(e: unknown): ActionResult {
-  return {
-    ok: false,
-    message: e instanceof Error ? e.message : "Something went wrong.",
-  };
+  return { ok: false, message: e instanceof Error ? e.message : "Something went wrong." };
 }
 
 const text = (fd: FormData, k: string) => {
@@ -58,9 +55,7 @@ export async function saveProductAction(fd: FormData): Promise<ActionResult> {
     const anyBand = low !== null || enough !== null || good !== null;
     if (anyBand) {
       if (low === null || enough === null || good === null) {
-        throw new Error(
-          "Set all three reorder levels, or leave all three blank.",
-        );
+        throw new Error("Set all three reorder levels, or leave all three blank.");
       }
       if (!(low < enough && enough < good)) {
         throw new Error("Reorder levels must increase: Low < Enough < Good.");
@@ -69,9 +64,7 @@ export async function saveProductAction(fd: FormData): Promise<ActionResult> {
 
     const packings = parsePackings(String(fd.get("packings") ?? ""));
     if (packings.length === 0) {
-      throw new Error(
-        "Enter at least one box packing, e.g. 20 (or 20;10 for two packings).",
-      );
+      throw new Error("Enter at least one box packing, e.g. 20 (or 20;10 for two packings).");
     }
 
     const row = {
@@ -91,18 +84,11 @@ export async function saveProductAction(fd: FormData): Promise<ActionResult> {
 
     let productId: number;
     if (id) {
-      const { error } = await db
-        .from("products")
-        .update(row)
-        .eq("id", Number(id));
+      const { error } = await db.from("products").update(row).eq("id", Number(id));
       if (error) throw new Error(friendly(error.message));
       productId = Number(id);
     } else {
-      const { data, error } = await db
-        .from("products")
-        .insert(row)
-        .select("id")
-        .single();
+      const { data, error } = await db.from("products").insert(row).select("id").single();
       if (error) throw new Error(friendly(error.message));
       productId = data.id;
     }
@@ -162,9 +148,7 @@ export async function deleteProductAction(fd: FormData): Promise<ActionResult> {
   }
 }
 
-export async function setProductActiveAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function setProductActiveAction(fd: FormData): Promise<ActionResult> {
   try {
     await assertAdmin();
     const { error } = await db
@@ -200,9 +184,7 @@ export async function saveCategoryAction(fd: FormData): Promise<ActionResult> {
   }
 }
 
-export async function deleteCategoryAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function deleteCategoryAction(fd: FormData): Promise<ActionResult> {
   try {
     await assertAdmin();
     const id = Number(fd.get("id"));
@@ -210,8 +192,7 @@ export async function deleteCategoryAction(
       .from("products")
       .select("id", { count: "exact", head: true })
       .eq("category_id", id);
-    if ((count ?? 0) > 0)
-      throw new Error("This category still has products in it.");
+    if ((count ?? 0) > 0) throw new Error("This category still has products in it.");
 
     const { error } = await db.from("categories").delete().eq("id", id);
     if (error) throw new Error(error.message);
@@ -232,9 +213,7 @@ function friendly(msg: string): string {
   if (msg.includes("products_code_uniq")) {
     return "Another product in this category already uses that code.";
   }
-  if (msg.includes("categories_name_key"))
-    return "That category already exists.";
-  if (msg.includes("reorder_ordered"))
-    return "Reorder levels must increase: Low < Enough < Good.";
+  if (msg.includes("categories_name_key")) return "That category already exists.";
+  if (msg.includes("reorder_ordered")) return "Reorder levels must increase: Low < Enough < Good.";
   return msg;
 }

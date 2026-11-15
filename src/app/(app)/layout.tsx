@@ -21,38 +21,22 @@ import { alertCountAction } from "./notifications/actions";
  * The four remaining reads run together, not one after another, so the cost
  * is one round trip rather than four.
  */
-export default async function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
 
-  const [depots, scope, { data: fyRows }, { data: settings }] =
-    await Promise.all([
-      getAllowedDepots(user),
-      getScope(user),
-      db
-        .from("financial_years")
-        .select("start_year")
-        .order("start_year", { ascending: false }),
-      db
-        .from("settings")
-        .select("idle_logout_minutes")
-        .eq("id", true)
-        .maybeSingle(),
-    ]);
+  const [depots, scope, { data: fyRows }, { data: settings }] = await Promise.all([
+    getAllowedDepots(user),
+    getScope(user),
+    db.from("financial_years").select("start_year").order("start_year", { ascending: false }),
+    db.from("settings").select("idle_logout_minutes").eq("id", true).maybeSingle(),
+  ]);
 
   const years = new Set<number>((fyRows ?? []).map((r) => r.start_year));
   years.add(fyFromDate());
 
   return (
     <AppShell
-      user={{
-        username: user.username,
-        fullName: user.fullName,
-        role: user.role,
-      }}
+      user={{ username: user.username, fullName: user.fullName, role: user.role }}
       depots={depots.map((d) => ({ id: d.id, name: d.name }))}
       fys={[...years].sort((a, b) => b - a)}
       depotId={scope.depotId}

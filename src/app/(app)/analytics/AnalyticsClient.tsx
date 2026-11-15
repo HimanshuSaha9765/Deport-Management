@@ -78,11 +78,7 @@ function Section({
     <section className="space-y-2">
       <h2 className="text-[13px] font-semibold">
         {title}
-        {hint && (
-          <span className="ml-2 font-normal text-[11px] text-ink-subtle">
-            {hint}
-          </span>
-        )}
+        {hint && <span className="ml-2 font-normal text-[11px] text-ink-subtle">{hint}</span>}
       </h2>
       {children}
     </section>
@@ -133,10 +129,7 @@ export default function AnalyticsClient({
   return (
     <div className="space-y-4">
       <div className="no-print space-y-4">
-        <PageHeader
-          title="Analytics"
-          subtitle={`Everything worth watching · ${fyLabel}`}
-        >
+        <PageHeader title="Analytics" subtitle={`Everything worth watching · ${fyLabel}`}>
           <button onClick={() => window.print()} className={btnGhostCls}>
             <span className="inline-flex items-center gap-1.5">
               <Printer size={14} /> Save as PDF
@@ -172,14 +165,8 @@ export default function AnalyticsClient({
               ) : (
                 <Table
                   head={[
-                    "Customer",
-                    "Phone",
-                    "Outstanding",
-                    "Overdue",
-                    "Advance",
-                    "Oldest due",
-                    "Last bill",
-                    "Last payment",
+                    "Customer", "Phone", "Outstanding", "Overdue", "Advance",
+                    "Oldest due", "Last bill", "Last payment",
                   ]}
                   min={900}
                 >
@@ -197,21 +184,15 @@ export default function AnalyticsClient({
                           {s(r.customer_name)}
                         </Link>
                       </td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {s(r.phone) || "—"}
-                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{s(r.phone) || "—"}</td>
                       <td className="tabular px-3 py-2 text-right font-medium text-neg">
                         {formatPaise(n(r.outstanding_paise))}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-neg">
-                        {n(r.overdue_paise)
-                          ? formatPaise(n(r.overdue_paise))
-                          : "—"}
+                        {n(r.overdue_paise) ? formatPaise(n(r.overdue_paise)) : "—"}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-pos">
-                        {n(r.advance_paise)
-                          ? formatPaise(n(r.advance_paise))
-                          : "—"}
+                        {n(r.advance_paise) ? formatPaise(n(r.advance_paise)) : "—"}
                       </td>
                       <td className="tabular px-3 py-2 text-right">
                         {s(r.oldest_due_date) || "—"}
@@ -232,9 +213,7 @@ export default function AnalyticsClient({
                         {r.last_pay_date ? (
                           <>
                             {s(r.last_pay_date)} · {s(r.last_pay_mode)}
-                            <div className="text-pos">
-                              {formatPaise(n(r.last_pay_paise))}
-                            </div>
+                            <div className="text-pos">{formatPaise(n(r.last_pay_paise))}</div>
                           </>
                         ) : (
                           <span className="text-neg">never paid</span>
@@ -246,24 +225,14 @@ export default function AnalyticsClient({
               )}
             </Section>
 
-            <Section
-              title="Payment behaviour score"
-              hint="0–100, from speed and overdue share"
-            >
+            <Section title="Payment behaviour score" hint="0–100, from speed and overdue share">
               {score.length === 0 ? (
                 <Empty text="No customers yet." />
               ) : (
                 <Table
                   head={[
-                    "Customer",
-                    "Grade",
-                    "Score",
-                    "Bills cleared",
-                    "Avg days",
-                    "Worst",
-                    "Credit days",
-                    "Outstanding",
-                    "Advance",
+                    "Customer", "Grade", "Score", "Bills cleared", "Avg days",
+                    "Worst", "Credit days", "Outstanding", "Advance",
                   ]}
                   min={880}
                 >
@@ -279,25 +248,16 @@ export default function AnalyticsClient({
                           {s(r.grade)}
                         </span>
                       </td>
-                      <td className="tabular px-3 py-2 text-right font-medium">
-                        {n(r.score)}
-                      </td>
+                      <td className="tabular px-3 py-2 text-right font-medium">{n(r.score)}</td>
                       <td className="tabular px-3 py-2 text-right">
                         {n(r.bills_cleared)}
-                        <span className="text-ink-subtle">
-                          {" "}
-                          / {n(r.bills_total)}
-                        </span>
+                        <span className="text-ink-subtle"> / {n(r.bills_total)}</span>
                       </td>
                       <td className="tabular px-3 py-2 text-right">
-                        {r.avg_days_to_pay === null
-                          ? "—"
-                          : n(r.avg_days_to_pay)}
+                        {r.avg_days_to_pay === null ? "—" : n(r.avg_days_to_pay)}
                       </td>
                       <td className="tabular px-3 py-2 text-right">
-                        {r.worst_days_to_pay === null
-                          ? "—"
-                          : n(r.worst_days_to_pay)}
+                        {r.worst_days_to_pay === null ? "—" : n(r.worst_days_to_pay)}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-ink-muted">
                         {n(r.credit_days)}
@@ -306,9 +266,7 @@ export default function AnalyticsClient({
                         {formatPaise(n(r.outstanding_paise))}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-pos">
-                        {n(r.advance_paise)
-                          ? formatPaise(n(r.advance_paise))
-                          : "—"}
+                        {n(r.advance_paise) ? formatPaise(n(r.advance_paise)) : "—"}
                       </td>
                     </tr>
                   ))}
@@ -321,17 +279,12 @@ export default function AnalyticsClient({
         {/* ═══ CUSTOMERS ═══ */}
         {tab === "customers" && (
           <div className="space-y-5">
-            <Section
-              title="Quiet customers"
-              hint="no order in the chosen window"
-            >
+            <Section title="Quiet customers" hint="no order in the chosen window">
               <div className="flex flex-wrap items-center gap-1.5">
                 {[30, 60, 90].map((d) => (
                   <button
                     key={d}
-                    onClick={() =>
-                      router.push(`/analytics?dormant=${d}&dead=${deadDays}`)
-                    }
+                    onClick={() => router.push(`/analytics?dormant=${d}&dead=${deadDays}`)}
                     className={
                       dormantDays === d
                         ? "rounded-md border border-brand bg-brand px-2.5 py-1 text-[12px] font-medium text-white"
@@ -356,26 +309,15 @@ export default function AnalyticsClient({
               </div>
 
               {dormant.length === 0 ? (
-                <Empty
-                  text={`Everyone has ordered within ${dormantDays} days.`}
-                />
+                <Empty text={`Everyone has ordered within ${dormantDays} days.`} />
               ) : (
                 <Table
-                  head={[
-                    "Customer",
-                    "Phone",
-                    "Last order",
-                    "Days quiet",
-                    "Outstanding",
-                    "Lifetime",
-                  ]}
+                  head={["Customer", "Phone", "Last order", "Days quiet", "Outstanding", "Lifetime"]}
                 >
                   {dormant.map((r) => (
                     <tr key={n(r.customer_id)} className="hover:bg-surface-2">
                       <td className="px-3 py-2">{s(r.customer_name)}</td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {s(r.phone) || "—"}
-                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{s(r.phone) || "—"}</td>
                       <td className="tabular px-3 py-2 text-right">
                         {s(r.last_bill_date) || "never ordered"}
                       </td>
@@ -383,9 +325,7 @@ export default function AnalyticsClient({
                         {r.days_since === null ? "—" : n(r.days_since)}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-neg">
-                        {n(r.outstanding_paise)
-                          ? formatPaise(n(r.outstanding_paise))
-                          : "—"}
+                        {n(r.outstanding_paise) ? formatPaise(n(r.outstanding_paise)) : "—"}
                       </td>
                       <td className="tabular px-3 py-2 text-right">
                         {formatPaise(n(r.lifetime_paise))}
@@ -402,34 +342,20 @@ export default function AnalyticsClient({
                   <Empty text="No sales this year yet." />
                 ) : (
                   <Table
-                    head={[
-                      "#",
-                      "Customer",
-                      "Bills",
-                      "Pieces",
-                      "Billed",
-                      "Returned",
-                      "Net",
-                    ]}
+                    head={["#", "Customer", "Bills", "Pieces", "Billed", "Returned", "Net"]}
                     min={620}
                   >
                     {topPurchase.map((r, i) => (
                       <tr key={n(r.customer_id)} className="hover:bg-surface-2">
                         <td className="px-3 py-2 text-ink-subtle">{i + 1}</td>
                         <td className="px-3 py-2">{s(r.customer_name)}</td>
-                        <td className="tabular px-3 py-2 text-right">
-                          {n(r.bills)}
-                        </td>
-                        <td className="tabular px-3 py-2 text-right">
-                          {n(r.pieces)}
-                        </td>
+                        <td className="tabular px-3 py-2 text-right">{n(r.bills)}</td>
+                        <td className="tabular px-3 py-2 text-right">{n(r.pieces)}</td>
                         <td className="tabular px-3 py-2 text-right font-medium">
                           {formatPaise(n(r.gross_paise))}
                         </td>
                         <td className="tabular px-3 py-2 text-right text-warn">
-                          {n(r.return_paise)
-                            ? formatPaise(n(r.return_paise))
-                            : "—"}
+                          {n(r.return_paise) ? formatPaise(n(r.return_paise)) : "—"}
                         </td>
                         <td className="tabular px-3 py-2 text-right font-medium">
                           {formatPaise(n(r.total_paise))}
@@ -444,17 +370,12 @@ export default function AnalyticsClient({
                 {topPayment.length === 0 ? (
                   <Empty text="No payments this year yet." />
                 ) : (
-                  <Table
-                    head={["#", "Customer", "Payments", "Received"]}
-                    min={380}
-                  >
+                  <Table head={["#", "Customer", "Payments", "Received"]} min={380}>
                     {topPayment.map((r, i) => (
                       <tr key={n(r.customer_id)} className="hover:bg-surface-2">
                         <td className="px-3 py-2 text-ink-subtle">{i + 1}</td>
                         <td className="px-3 py-2">{s(r.customer_name)}</td>
-                        <td className="tabular px-3 py-2 text-right">
-                          {n(r.payments)}
-                        </td>
+                        <td className="tabular px-3 py-2 text-right">{n(r.payments)}</td>
                         <td className="tabular px-3 py-2 text-right font-medium text-pos">
                           {formatPaise(n(r.total_paise))}
                         </td>
@@ -470,29 +391,17 @@ export default function AnalyticsClient({
         {/* ═══ PRODUCTS ═══ */}
         {tab === "products" && (
           <div className="space-y-5">
-            <Section
-              title="Low stock"
-              hint="against each product's own reorder band"
-            >
+            <Section title="Low stock" hint="against each product's own reorder band">
               {lowStock.length === 0 ? (
                 <Empty text="Nothing is below its low mark." />
               ) : (
                 <Table
-                  head={[
-                    "Product",
-                    "Category",
-                    "Pieces",
-                    "Low at",
-                    "Enough at",
-                    "Value at cost",
-                  ]}
+                  head={["Product", "Category", "Pieces", "Low at", "Enough at", "Value at cost"]}
                 >
                   {lowStock.map((r) => (
                     <tr key={n(r.product_id)} className="bg-neg-soft/30">
                       <td className="px-3 py-2">{s(r.product_name)}</td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {s(r.category_name)}
-                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{s(r.category_name)}</td>
                       <td className="tabular px-3 py-2 text-right font-medium text-neg">
                         {n(r.pieces)}
                       </td>
@@ -511,35 +420,22 @@ export default function AnalyticsClient({
               )}
             </Section>
 
-            <Section
-              title="Top sellers"
-              hint={`${fyLabel} · with the margin actually achieved`}
-            >
+            <Section title="Top sellers" hint={`${fyLabel} · with the margin actually achieved`}>
               {topProducts.length === 0 ? (
                 <Empty text="Nothing sold this year yet." />
               ) : (
                 <Table
                   head={[
-                    "Product",
-                    "Category",
-                    "Pieces",
-                    "Sales",
-                    "Avg sell",
-                    "Avg buy",
-                    "Margin",
-                    "Margin %",
+                    "Product", "Category", "Pieces", "Sales", "Avg sell",
+                    "Avg buy", "Margin", "Margin %",
                   ]}
                   min={900}
                 >
                   {topProducts.map((r) => (
                     <tr key={n(r.product_id)} className="hover:bg-surface-2">
                       <td className="px-3 py-2">{s(r.product_name)}</td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {s(r.category_name)}
-                      </td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {n(r.pieces)}
-                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{s(r.category_name)}</td>
+                      <td className="tabular px-3 py-2 text-right">{n(r.pieces)}</td>
                       <td className="tabular px-3 py-2 text-right font-medium">
                         {formatPaise(n(r.total_paise))}
                       </td>
@@ -569,32 +465,19 @@ export default function AnalyticsClient({
               )}
             </Section>
 
-            <Section
-              title="Most profitable"
-              hint="margin per piece × pieces sold"
-            >
+            <Section title="Most profitable" hint="margin per piece × pieces sold">
               {margin.length === 0 ? (
                 <Empty text="No sales to measure yet." />
               ) : (
                 <Table
-                  head={[
-                    "Product",
-                    "Pieces sold",
-                    "Avg sell",
-                    "Avg buy",
-                    "Margin",
-                    "%",
-                    "Profit",
-                  ]}
+                  head={["Product", "Pieces sold", "Avg sell", "Avg buy", "Margin", "%", "Profit"]}
                   numFrom={1}
                   min={820}
                 >
                   {margin.slice(0, 20).map((r) => (
                     <tr key={n(r.product_id)} className="hover:bg-surface-2">
                       <td className="px-3 py-2">{s(r.product_name)}</td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {n(r.pieces_sold)}
-                      </td>
+                      <td className="tabular px-3 py-2 text-right">{n(r.pieces_sold)}</td>
                       <td className="tabular px-3 py-2 text-right">
                         {formatPaise(n(r.avg_sell_paise))}
                       </td>
@@ -620,17 +503,12 @@ export default function AnalyticsClient({
               )}
             </Section>
 
-            <Section
-              title="Dead stock"
-              hint={`holding pieces, nothing sold in ${deadDays} days`}
-            >
+            <Section title="Dead stock" hint={`holding pieces, nothing sold in ${deadDays} days`}>
               <div className="flex flex-wrap items-center gap-1.5">
                 {[60, 90, 180, 365].map((d) => (
                   <button
                     key={d}
-                    onClick={() =>
-                      router.push(`/analytics?dormant=${dormantDays}&dead=${d}`)
-                    }
+                    onClick={() => router.push(`/analytics?dormant=${dormantDays}&dead=${d}`)}
                     className={
                       deadDays === d
                         ? "rounded-md border border-brand bg-brand px-2.5 py-1 text-[12px] font-medium text-white"
@@ -646,24 +524,13 @@ export default function AnalyticsClient({
                 <Empty text={`Everything has sold within ${deadDays} days.`} />
               ) : (
                 <Table
-                  head={[
-                    "Product",
-                    "Category",
-                    "Pieces",
-                    "Last sold",
-                    "Days idle",
-                    "Money locked",
-                  ]}
+                  head={["Product", "Category", "Pieces", "Last sold", "Days idle", "Money locked"]}
                 >
                   {dead.map((r) => (
                     <tr key={n(r.product_id)} className="hover:bg-surface-2">
                       <td className="px-3 py-2">{s(r.product_name)}</td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {s(r.category_name)}
-                      </td>
-                      <td className="tabular px-3 py-2 text-right">
-                        {n(r.pieces)}
-                      </td>
+                      <td className="px-3 py-2 text-ink-muted">{s(r.category_name)}</td>
+                      <td className="tabular px-3 py-2 text-right">{n(r.pieces)}</td>
                       <td className="tabular px-3 py-2 text-right">
                         {s(r.last_sold) || "never sold"}
                       </td>
@@ -683,30 +550,18 @@ export default function AnalyticsClient({
 
         {/* ═══ SUPPLIERS ═══ */}
         {tab === "suppliers" && (
-          <Section
-            title="Lead-time ranking"
-            hint="dispatch to arrival, fastest first"
-          >
+          <Section title="Lead-time ranking" hint="dispatch to arrival, fastest first">
             {lead.length === 0 ? (
               <Empty text="No purchase bills with a dispatch date yet." />
             ) : (
               <Table
-                head={[
-                  "Supplier",
-                  "Bills",
-                  "Avg lead days",
-                  "Best",
-                  "Worst",
-                  "Value",
-                ]}
+                head={["Supplier", "Bills", "Avg lead days", "Best", "Worst", "Value"]}
                 numFrom={1}
               >
                 {lead.map((r) => (
                   <tr key={n(r.supplier_id)} className="hover:bg-surface-2">
                     <td className="px-3 py-2">{s(r.supplier_name)}</td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {n(r.bills)}
-                    </td>
+                    <td className="tabular px-3 py-2 text-right">{n(r.bills)}</td>
                     <td className="tabular px-3 py-2 text-right font-medium">
                       {n(r.avg_lead_days)}
                     </td>
@@ -745,30 +600,18 @@ export default function AnalyticsClient({
                   </div>
 
                   <Table
-                    head={[
-                      "Month",
-                      "Bills",
-                      "Net sales",
-                      "Returns",
-                      "Receipts",
-                      "Expenses",
-                      "Growth",
-                    ]}
+                    head={["Month", "Bills", "Net sales", "Returns", "Receipts", "Expenses", "Growth"]}
                     numFrom={1}
                   >
                     {mom.map((r) => (
                       <tr key={s(r.ym)} className="hover:bg-surface-2">
                         <td className="tabular px-3 py-2">{s(r.ym)}</td>
-                        <td className="tabular px-3 py-2 text-right">
-                          {n(r.bills)}
-                        </td>
+                        <td className="tabular px-3 py-2 text-right">{n(r.bills)}</td>
                         <td className="tabular px-3 py-2 text-right font-medium">
                           {formatPaise(n(r.sales_paise))}
                         </td>
                         <td className="tabular px-3 py-2 text-right text-warn">
-                          {n(r.return_paise)
-                            ? formatPaise(n(r.return_paise))
-                            : "—"}
+                          {n(r.return_paise) ? formatPaise(n(r.return_paise)) : "—"}
                         </td>
                         <td className="tabular px-3 py-2 text-right text-pos">
                           {formatPaise(n(r.receipts_paise))}
@@ -805,8 +648,8 @@ export default function AnalyticsClient({
           Analytics · {TABS.find((t) => t.id === tab)?.label} · {fyLabel}
         </div>
         <p className="text-[11px]">
-          Use the on-screen tables; this sheet carries the same figures in the
-          browser&rsquo;s print preview.
+          Use the on-screen tables; this sheet carries the same figures in the browser&rsquo;s
+          print preview.
         </p>
       </div>
     </div>

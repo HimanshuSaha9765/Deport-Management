@@ -4,13 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
-import {
-  Empty,
-  PageHeader,
-  btnCls,
-  btnGhostCls,
-  inputCls,
-} from "@/components/ui";
+import { Empty, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import PrintHeader, { type Company } from "@/components/PrintHeader";
@@ -93,8 +87,7 @@ export default function ProductHistory({
   const [newestFirst, setNewestFirst] = useState(true);
 
   const shown = useMemo(() => {
-    const list =
-      source === "all" ? rows : rows.filter((r) => r.source === source);
+    const list = source === "all" ? rows : rows.filter((r) => r.source === source);
     // the running stock is only meaningful oldest-first, so the server computes
     // it in entry order (date asc, then the order movements were entered).
     // Display is a separate question — but a day's entries must ALWAYS read in
@@ -111,9 +104,7 @@ export default function ProductHistory({
     const q = new URLSearchParams();
     if (dFrom) q.set("from", dFrom);
     if (dTo) q.set("to", dTo);
-    router.push(
-      `/product-record/${recordSlug(product.id, product.name, "")}?${q}`,
-    );
+    router.push(`/product-record/${recordSlug(product.id, product.name, "")}?${q}`);
   }
 
   const tiles = [
@@ -153,9 +144,7 @@ export default function ProductHistory({
               <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
                 {t.label}
               </div>
-              <div
-                className={`tabular mt-1 text-[17px] font-semibold ${t.tone}`}
-              >
+              <div className={`tabular mt-1 text-[17px] font-semibold ${t.tone}`}>
                 {t.value.toLocaleString("en-IN")}
               </div>
             </div>
@@ -225,19 +214,14 @@ export default function ProductHistory({
               onClick={() => {
                 setDFrom("");
                 setDTo("");
-                router.push(
-                  `/product-record/${recordSlug(product.id, product.name, "")}`,
-                );
+                router.push(`/product-record/${recordSlug(product.id, product.name, "")}`);
               }}
               className={btnGhostCls}
             >
               All time
             </button>
           )}
-          <button
-            onClick={() => setNewestFirst((v) => !v)}
-            className={btnGhostCls}
-          >
+          <button onClick={() => setNewestFirst((v) => !v)} className={btnGhostCls}>
             {newestFirst ? "Newest first" : "Oldest first"}
           </button>
         </div>
@@ -275,9 +259,7 @@ export default function ProductHistory({
                   <th className="px-3 py-2 text-right font-medium">In</th>
                   <th className="px-3 py-2 text-right font-medium">Out</th>
                   <th className="px-3 py-2 text-right font-medium">Rate</th>
-                  <th className="px-3 py-2 text-right font-medium">
-                    Stock after
-                  </th>
+                  <th className="px-3 py-2 text-right font-medium">Stock after</th>
                   <th className="px-3 py-2 font-medium">Note</th>
                 </tr>
               </thead>
@@ -288,13 +270,8 @@ export default function ProductHistory({
                     cls: "bg-surface-2 text-ink-muted",
                   };
                   return (
-                    <tr
-                      key={`${r.source}-${r.id}`}
-                      className="hover:bg-surface-2"
-                    >
-                      <td className="tabular whitespace-nowrap px-3 py-2">
-                        {r.date}
-                      </td>
+                    <tr key={`${r.source}-${r.id}`} className="hover:bg-surface-2">
+                      <td className="tabular whitespace-nowrap px-3 py-2">{r.date}</td>
                       <td className="px-3 py-2">
                         <span
                           className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${kind.cls}`}
@@ -302,19 +279,13 @@ export default function ProductHistory({
                           {kind.label}
                         </span>
                       </td>
-                      <td className="max-w-[200px] truncate px-3 py-2">
-                        {r.party}
-                      </td>
-                      <td className="px-3 py-2 text-ink-muted">
-                        {r.billNo || "—"}
-                      </td>
+                      <td className="max-w-[200px] truncate px-3 py-2">{r.party}</td>
+                      <td className="px-3 py-2 text-ink-muted">{r.billNo || "—"}</td>
                       <td className="tabular px-3 py-2 text-right text-pos">
                         {r.pieces > 0 ? r.pieces.toLocaleString("en-IN") : ""}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-neg">
-                        {r.pieces < 0
-                          ? Math.abs(r.pieces).toLocaleString("en-IN")
-                          : ""}
+                        {r.pieces < 0 ? Math.abs(r.pieces).toLocaleString("en-IN") : ""}
                       </td>
                       <td className="tabular px-3 py-2 text-right text-ink-muted">
                         {r.rate ? formatPaise(r.rate) : "—"}
@@ -343,32 +314,22 @@ export default function ProductHistory({
             {product.category ? ` · ${product.category}` : ""}
           </div>
           <div>
-            {from || to
-              ? `${from || "start"} to ${to || "today"}`
-              : `All time · ${fyLabel}`}
+            {from || to ? `${from || "start"} to ${to || "today"}` : `All time · ${fyLabel}`}
           </div>
         </div>
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              {[
-                "Sr",
-                "Date",
-                "What",
-                "Party",
-                "Bill",
-                "In",
-                "Out",
-                "Rate",
-                "Stock after",
-              ].map((h) => (
-                <th
-                  key={h}
-                  className="border border-black px-1.5 py-1 text-left font-semibold"
-                >
-                  {h}
-                </th>
-              ))}
+              {["Sr", "Date", "What", "Party", "Bill", "In", "Out", "Rate", "Stock after"].map(
+                (h) => (
+                  <th
+                    key={h}
+                    className="border border-black px-1.5 py-1 text-left font-semibold"
+                  >
+                    {h}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
@@ -390,17 +351,15 @@ export default function ProductHistory({
                 <td className="border border-black px-1.5 py-1 text-right">
                   {r.rate ? formatPaise(r.rate) : ""}
                 </td>
-                <td className="border border-black px-1.5 py-1 text-right">
-                  {r.running}
-                </td>
+                <td className="border border-black px-1.5 py-1 text-right">{r.running}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className="mt-2 text-[11px]">
-          Opening {kpi.opening} · incoming {kpi.incoming} · outgoing{" "}
-          {kpi.outgoing} · returned {kpi.returned} · damage {kpi.damaged} ·
-          corrections {kpi.corrected} · <strong>closing {kpi.closing}</strong>
+          Opening {kpi.opening} · incoming {kpi.incoming} · outgoing {kpi.outgoing} · returned{" "}
+          {kpi.returned} · damage {kpi.damaged} · corrections {kpi.corrected} ·{" "}
+          <strong>closing {kpi.closing}</strong>
         </div>
       </div>
     </div>

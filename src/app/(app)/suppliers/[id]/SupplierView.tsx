@@ -19,13 +19,7 @@ type Bill = {
   remaining: number;
 };
 
-type Sort =
-  | "oldest"
-  | "latest"
-  | "highValue"
-  | "lowValue"
-  | "highUnpaid"
-  | "lowUnpaid";
+type Sort = "oldest" | "latest" | "highValue" | "lowValue" | "highUnpaid" | "lowUnpaid";
 
 const SORTS: { id: Sort; label: string }[] = [
   { id: "oldest", label: "Oldest first" },
@@ -55,14 +49,8 @@ export default function SupplierView({
 
   const shown = useMemo(() => {
     const byDate = (a: Bill, b: Bill) =>
-      a.arrivalDate === b.arrivalDate
-        ? a.id - b.id
-        : a.arrivalDate < b.arrivalDate
-          ? -1
-          : 1;
-    const list = pendingOnly
-      ? bills.filter((b) => b.remaining > 0)
-      : [...bills];
+      a.arrivalDate === b.arrivalDate ? a.id - b.id : a.arrivalDate < b.arrivalDate ? -1 : 1;
+    const list = pendingOnly ? bills.filter((b) => b.remaining > 0) : [...bills];
     switch (sort) {
       case "latest":
         return list.sort((a, b) => byDate(b, a));
@@ -92,10 +80,7 @@ export default function SupplierView({
           supplier.phone ? ` · ${supplier.phone}` : ""
         }`}
       >
-        <button
-          onClick={() => router.push("/suppliers")}
-          className={btnGhostCls}
-        >
+        <button onClick={() => router.push("/suppliers")} className={btnGhostCls}>
           <span className="inline-flex items-center gap-1.5">
             <ArrowLeft size={14} /> All suppliers
           </span>
@@ -112,13 +97,8 @@ export default function SupplierView({
             value: supplier.isOwn ? "—" : formatPaise(payable),
           },
         ].map((c) => (
-          <div
-            key={c.label}
-            className="rounded-lg border border-border bg-surface p-3"
-          >
-            <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
-              {c.label}
-            </div>
+          <div key={c.label} className="rounded-lg border border-border bg-surface p-3">
+            <div className="text-[11px] uppercase tracking-wide text-ink-subtle">{c.label}</div>
             <div className="tabular mt-1 text-lg font-medium">{c.value}</div>
           </div>
         ))}
@@ -126,15 +106,14 @@ export default function SupplierView({
 
       {supplier.isOwn && (
         <div className="rounded-lg border border-border bg-brand-soft/40 px-3 py-2 text-[12px] text-ink-muted">
-          <Pill tone="brand">own factory</Pill> Goods are valued so you can see
-          the order value reaching this depot, but nothing is payable.
+          <Pill tone="brand">own factory</Pill>{" "}
+          Goods are valued so you can see the order value reaching this depot, but nothing is
+          payable.
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-ink-subtle">
-          Sort
-        </span>
+        <span className="text-[11px] uppercase tracking-wide text-ink-subtle">Sort</span>
         {SORTS.map((o) => (
           <button
             key={o.id}
@@ -160,10 +139,7 @@ export default function SupplierView({
       </div>
 
       {shown.length === 0 ? (
-        <Empty
-          title={`No bills in ${fyLabel}`}
-          hint="Switch the year in the top bar to see others."
-        />
+        <Empty title={`No bills in ${fyLabel}`} hint="Switch the year in the top bar to see others." />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full min-w-[880px] text-[13px]">
@@ -175,34 +151,26 @@ export default function SupplierView({
                 <th className="px-3 py-2 text-right font-medium">Cartons</th>
                 <th className="px-3 py-2 text-right font-medium">Transit</th>
                 <th className="px-3 py-2 text-right font-medium">Total</th>
-                <th className="px-3 py-2 text-right font-medium">
-                  Still to pay
-                </th>
+                <th className="px-3 py-2 text-right font-medium">Still to pay</th>
                 <th className="px-3 py-2"></th>
               </tr>
             </thead>
             <tbody>
               {shown.map((b) => {
-                const transit = b.dispatchDate
-                  ? Math.round(
-                      (new Date(b.arrivalDate).getTime() -
-                        new Date(b.dispatchDate).getTime()) /
-                        86400000,
-                    )
-                  : null;
+                const transit =
+                  b.dispatchDate
+                    ? Math.round(
+                        (new Date(b.arrivalDate).getTime() -
+                          new Date(b.dispatchDate).getTime()) /
+                          86400000,
+                      )
+                    : null;
                 return (
-                  <tr
-                    key={b.id}
-                    className="border-b border-border last:border-0 hover:bg-bg/60"
-                  >
+                  <tr key={b.id} className="border-b border-border last:border-0 hover:bg-bg/60">
                     <td className="tabular px-3 py-2">{b.arrivalDate}</td>
                     <td className="px-3 py-2">{b.billNo ?? "—"}</td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {b.products}
-                    </td>
-                    <td className="tabular px-3 py-2 text-right">
-                      {b.cartons || "—"}
-                    </td>
+                    <td className="tabular px-3 py-2 text-right">{b.products}</td>
+                    <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                     <td className="tabular px-3 py-2 text-right text-ink-muted">
                       {transit === null ? "—" : `${transit} d`}
                     </td>
@@ -214,11 +182,7 @@ export default function SupplierView({
                         b.remaining > 0 ? "text-neg" : "text-ink-subtle"
                       }`}
                     >
-                      {supplier.isOwn
-                        ? "—"
-                        : b.remaining > 0
-                          ? formatPaise(b.remaining)
-                          : "paid"}
+                      {supplier.isOwn ? "—" : b.remaining > 0 ? formatPaise(b.remaining) : "paid"}
                     </td>
                     <td className="px-3 py-2 text-right">
                       <Link
@@ -235,19 +199,12 @@ export default function SupplierView({
             </tbody>
             <tfoot>
               <tr className="bg-bg font-medium">
-                <td
-                  colSpan={3}
-                  className="px-3 py-2 text-right text-[12px] text-ink-muted"
-                >
+                <td colSpan={3} className="px-3 py-2 text-right text-[12px] text-ink-muted">
                   {shown.length} bill{shown.length === 1 ? "" : "s"}
                 </td>
-                <td className="tabular px-3 py-2 text-right">
-                  {totalCartons || "—"}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{totalCartons || "—"}</td>
                 <td></td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(totalValue)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(totalValue)}</td>
                 <td className="tabular px-3 py-2 text-right text-neg">
                   {supplier.isOwn ? "—" : formatPaise(totalRemaining)}
                 </td>

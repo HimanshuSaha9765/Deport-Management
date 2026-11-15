@@ -12,8 +12,15 @@ export const dynamic = "force-dynamic";
 const n = (v: unknown) => Number(v ?? 0);
 const s = (v: unknown) => String(v ?? "");
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ denied?: string }>;
+}) {
   const user = await requireUser();
+  // requireAdmin() sends managers here when they reach for an admin-only
+  // screen. Saying so beats a silent bounce that looks like a broken link.
+  const denied = (await searchParams).denied === "1";
   const scope = await getScope(user);
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
@@ -37,8 +44,7 @@ export default async function DashboardPage() {
           <strong>The dashboard could not load.</strong>
           <div className="mt-1 font-mono text-[11px]">{head.error.message}</div>
           <div className="mt-1 text-ink-muted">
-            If this mentions a missing function, run migrations 19 and 20 in
-            Supabase.
+            If this mentions a missing function, run migrations 19 and 20 in Supabase.
           </div>
         </div>
       </div>
@@ -46,19 +52,15 @@ export default async function DashboardPage() {
   }
 
   const k = ((head.data as Record<string, unknown>[] | null) ?? [])[0] ?? {};
-  const momRows = ((mom.data as Record<string, unknown>[] | null) ?? []).map(
-    (r) => ({
-      ym: s(r.ym),
-      sales: n(r.sales_paise),
-      receipts: n(r.receipts_paise),
-      expenses: n(r.expense_paise),
-      returned: n(r.return_paise),
-      growth: r.growth_pct === null ? null : n(r.growth_pct),
-    }),
-  );
-  const expenseSlices = (
-    (byCat.data as Record<string, unknown>[] | null) ?? []
-  ).map((r) => ({
+  const momRows = ((mom.data as Record<string, unknown>[] | null) ?? []).map((r) => ({
+    ym: s(r.ym),
+    sales: n(r.sales_paise),
+    receipts: n(r.receipts_paise),
+    expenses: n(r.expense_paise),
+    returned: n(r.return_paise),
+    growth: r.growth_pct === null ? null : n(r.growth_pct),
+  }));
+  const expenseSlices = ((byCat.data as Record<string, unknown>[] | null) ?? []).map((r) => ({
     label: s(r.category_name),
     value: n(r.total_paise),
   }));
@@ -104,18 +106,8 @@ export default async function DashboardPage() {
   const advance = n(k.advance_paise);
 
   const activity = [
-    {
-      label: "Sales",
-      value: formatPaise(n(k.sales_paise)),
-      href: "/outgoing",
-      tone: "",
-    },
-    {
-      label: "Bills raised",
-      value: String(n(k.bills)),
-      href: "/bills",
-      tone: "",
-    },
+    { label: "Sales", value: formatPaise(n(k.sales_paise)), href: "/outgoing", tone: "" },
+    { label: "Bills raised", value: String(n(k.bills)), href: "/bills", tone: "" },
     {
       label: "Received",
       value: formatPaise(n(k.receipts_paise)),
@@ -155,22 +147,24 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {denied && (
+        <div className="rounded-lg border border-warn bg-warn-soft px-3 py-2 text-[13px] text-warn">
+          That screen is for the admin only. Ask the admin if you need what is on it.
+        </div>
+      )}
+
       {/* ── who and when ─────────────────────────────────────────────── */}
       <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-3">
         <div>
-          <h1 className="text-[19px] font-semibold tracking-tight">
-            {scope.depotName}
-          </h1>
+          <h1 className="text-[19px] font-semibold tracking-tight">{scope.depotName}</h1>
           <p className="text-[12px] text-ink-muted">{today}</p>
         </div>
         <div className="text-right text-[12px] text-ink-muted">
           <div>
-            Financial year{" "}
-            <span className="font-medium text-ink">{fy.label}</span>
+            Financial year <span className="font-medium text-ink">{fy.label}</span>
           </div>
           <div>
-            {n(k.customers_active).toLocaleString("en-IN")} customers bought
-            this year
+            {n(k.customers_active).toLocaleString("en-IN")} customers bought this year
           </div>
         </div>
       </header>
@@ -190,14 +184,10 @@ export default async function DashboardPage() {
               <div className="text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
                 {c.label}
               </div>
-              <div
-                className={`tabular mt-1.5 text-[22px] font-semibold leading-none ${c.tone}`}
-              >
+              <div className={`tabular mt-1.5 text-[22px] font-semibold leading-none ${c.tone}`}>
                 {c.value}
               </div>
-              <div className="mt-1.5 text-[11px] leading-snug text-ink-subtle">
-                {c.hint}
-              </div>
+              <div className="mt-1.5 text-[11px] leading-snug text-ink-subtle">{c.hint}</div>
             </Link>
           ))}
         </div>
@@ -218,9 +208,7 @@ export default async function DashboardPage() {
               <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
                 {c.label}
               </div>
-              <div className={`tabular mt-1 text-[16px] font-medium ${c.tone}`}>
-                {c.value}
-              </div>
+              <div className={`tabular mt-1 text-[16px] font-medium ${c.tone}`}>{c.value}</div>
             </Link>
           ))}
         </div>
@@ -233,20 +221,14 @@ export default async function DashboardPage() {
         >
           <span>
             <strong>{n(k.low_stock_items)}</strong> product
-            {n(k.low_stock_items) === 1
-              ? " you stock is"
-              : "s you stock are"}{" "}
-            at or below the low mark.
+            {n(k.low_stock_items) === 1 ? " you stock is" : "s you stock are"} at or below the
+            low mark.
           </span>
           <span className="shrink-0 underline underline-offset-2">Review</span>
         </Link>
       )}
 
-      <DashboardCharts
-        mom={momRows}
-        expenses={expenseSlices}
-        fyLabel={fy.label}
-      />
+      <DashboardCharts mom={momRows} expenses={expenseSlices} fyLabel={fy.label} />
 
       {/* ── the two lists worth seeing every morning ─────────────────── */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -255,10 +237,7 @@ export default async function DashboardPage() {
             <h2 className="text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
               Who owes the most
             </h2>
-            <Link
-              href="/analytics"
-              className="text-[11px] text-brand hover:underline"
-            >
+            <Link href="/analytics" className="text-[11px] text-brand hover:underline">
               See all
             </Link>
           </div>
@@ -281,9 +260,7 @@ export default async function DashboardPage() {
                       {s(r.customer_name)}
                     </Link>
                     <div className="text-[11px] text-ink-subtle">
-                      {r.last_pay_date
-                        ? `last paid ${s(r.last_pay_date)}`
-                        : "has never paid"}
+                      {r.last_pay_date ? `last paid ${s(r.last_pay_date)}` : "has never paid"}
                     </div>
                   </div>
                   <span className="tabular shrink-0 font-semibold text-neg">
@@ -300,10 +277,7 @@ export default async function DashboardPage() {
             <h2 className="text-[12px] font-semibold uppercase tracking-wider text-ink-muted">
               Running low
             </h2>
-            <Link
-              href="/product-record"
-              className="text-[11px] text-brand hover:underline"
-            >
+            <Link href="/product-record" className="text-[11px] text-brand hover:underline">
               All stock
             </Link>
           </div>

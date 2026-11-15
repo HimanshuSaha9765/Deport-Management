@@ -48,10 +48,7 @@ export default async function IncomingPrintPage({
   );
 
   const printBills: PrintBill[] = sorted.map((b) => {
-    const sup = b.suppliers as unknown as {
-      name: string;
-      phone: string | null;
-    } | null;
+    const sup = b.suppliers as unknown as { name: string; phone: string | null } | null;
     return {
       id: b.id,
       party: sup?.name ?? "—",

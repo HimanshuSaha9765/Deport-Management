@@ -74,16 +74,10 @@ export default function IncomingListClient({
     const list = bills.filter((b) => {
       if (!inRange(b.arrivalDate, from, to)) return false;
       if (party && b.supplier !== party) return false;
-      return q
-        ? `${b.supplier} ${b.billNo ?? ""}`.toLowerCase().includes(q)
-        : true;
+      return q ? `${b.supplier} ${b.billNo ?? ""}`.toLowerCase().includes(q) : true;
     });
     const byDate = (a: Bill, b: Bill) =>
-      a.arrivalDate === b.arrivalDate
-        ? a.id - b.id
-        : a.arrivalDate < b.arrivalDate
-          ? -1
-          : 1;
+      a.arrivalDate === b.arrivalDate ? a.id - b.id : a.arrivalDate < b.arrivalDate ? -1 : 1;
     switch (sort) {
       case "oldest":
         return list.sort(byDate);
@@ -97,9 +91,7 @@ export default function IncomingListClient({
   }, [bills, search, party, sort, from, to]);
 
   // printing follows exactly what is on screen, in the same order
-  const printIds = (
-    picked.size ? rows.filter((b) => picked.has(b.id)) : rows
-  ).map((b) => b.id);
+  const printIds = (picked.size ? rows.filter((b) => picked.has(b.id)) : rows).map((b) => b.id);
   const printHref = `/incoming/print?ids=${printIds.join(",")}`;
 
   const toggle = (id: number) =>
@@ -118,10 +110,7 @@ export default function IncomingListClient({
     const withNo = rows.filter((b) => b.billNo);
     if (!withNo.length) return "—";
     const newest = withNo.reduce((a, b) =>
-      b.arrivalDate > a.arrivalDate ||
-      (b.arrivalDate === a.arrivalDate && b.id > a.id)
-        ? b
-        : a,
+      b.arrivalDate > a.arrivalDate || (b.arrivalDate === a.arrivalDate && b.id > a.id) ? b : a,
     );
     return newest.billNo ?? "—";
   })();
@@ -131,9 +120,7 @@ export default function IncomingListClient({
     const sum = withBoth.reduce(
       (s, b) =>
         s +
-        (new Date(b.arrivalDate).getTime() -
-          new Date(b.dispatchDate!).getTime()) /
-          86400000,
+        (new Date(b.arrivalDate).getTime() - new Date(b.dispatchDate!).getTime()) / 86400000,
       0,
     );
     return (sum / withBoth.length).toFixed(1);
@@ -154,8 +141,7 @@ export default function IncomingListClient({
           title="Opens the print sheet for the bills shown, or just the ticked ones"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Printer size={14} /> Print{" "}
-            {picked.size ? `(${picked.size})` : `all ${rows.length}`}
+            <Printer size={14} /> Print {picked.size ? `(${picked.size})` : `all ${rows.length}`}
           </span>
         </Link>
         <Link href="/incoming/new" className={btnCls}>
@@ -181,10 +167,7 @@ export default function IncomingListClient({
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative max-w-xs flex-1">
-          <Search
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-          />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -206,13 +189,7 @@ export default function IncomingListClient({
           ))}
         </select>
 
-        <DateRange
-          from={from}
-          to={to}
-          onFrom={setFrom}
-          onTo={setTo}
-          inputCls={inputCls}
-        />
+        <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} inputCls={inputCls} />
         {SORTS.map((o) => (
           <button
             key={o.id}
@@ -237,9 +214,7 @@ export default function IncomingListClient({
                   type="checkbox"
                   checked={allPicked}
                   onChange={() =>
-                    setPicked(
-                      allPicked ? new Set() : new Set(rows.map((b) => b.id)),
-                    )
+                    setPicked(allPicked ? new Set() : new Set(rows.map((b) => b.id)))
                   }
                   title="Select all shown"
                   className="h-3.5 w-3.5"
@@ -259,16 +234,12 @@ export default function IncomingListClient({
             {rows.map((b) => {
               const lead = b.dispatchDate
                 ? Math.round(
-                    (new Date(b.arrivalDate).getTime() -
-                      new Date(b.dispatchDate).getTime()) /
+                    (new Date(b.arrivalDate).getTime() - new Date(b.dispatchDate).getTime()) /
                       86400000,
                   )
                 : null;
               return (
-                <tr
-                  key={b.id}
-                  className="border-b border-border last:border-0 hover:bg-bg/60"
-                >
+                <tr key={b.id} className="border-b border-border last:border-0 hover:bg-bg/60">
                   <td className="px-3 py-2">
                     <input
                       type="checkbox"
@@ -286,13 +257,9 @@ export default function IncomingListClient({
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-ink-muted">
-                    {b.billNo ?? "—"}
-                  </td>
+                  <td className="px-3 py-2 text-ink-muted">{b.billNo ?? "—"}</td>
                   <td className="tabular px-3 py-2 text-right">{b.products}</td>
-                  <td className="tabular px-3 py-2 text-right">
-                    {b.cartons || "—"}
-                  </td>
+                  <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                   <td className="tabular px-3 py-2 text-right text-ink-muted">
                     {lead !== null ? `${lead}d` : "—"}
                   </td>
@@ -309,11 +276,7 @@ export default function IncomingListClient({
                       >
                         <Printer size={13} />
                       </Link>
-                      <Link
-                        href={`/incoming/${recordSlug(b.id, b.supplier, b.arrivalDate)}`}
-                        className={btnGhostCls}
-                        title="View & print"
-                      >
+                      <Link href={`/incoming/${recordSlug(b.id, b.supplier, b.arrivalDate)}`} className={btnGhostCls} title="View & print">
                         <Eye size={13} />
                       </Link>
                       {isAdmin && (
@@ -350,9 +313,7 @@ export default function IncomingListClient({
             })}
           </tbody>
         </table>
-        {rows.length === 0 && (
-          <Empty text="No incoming bills in this financial year yet." />
-        )}
+        {rows.length === 0 && <Empty text="No incoming bills in this financial year yet." />}
       </div>
     </div>
   );

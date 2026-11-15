@@ -2,14 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CornerDownRight,
-  Package,
-  Plus,
-  Save,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react";
+import { CornerDownRight, Package, Plus, Save, Trash2, TriangleAlert } from "lucide-react";
 import {
   Banner,
   Field,
@@ -106,16 +99,10 @@ export default function IncomingForm({
   const [result, setResult] = useState<ActionResult | null>(null);
 
   const today = todayIST();
-  const [supplierId, setSupplierId] = useState(
-    String(existing?.supplierId ?? ""),
-  );
+  const [supplierId, setSupplierId] = useState(String(existing?.supplierId ?? ""));
   const [billNo, setBillNo] = useState(existing?.supplierBillNo ?? "");
-  const [dispatchDate, setDispatchDate] = useState(
-    existing?.dispatchDate ?? "",
-  );
-  const [arrivalDate, setArrivalDate] = useState(
-    existing?.arrivalDate ?? today,
-  );
+  const [dispatchDate, setDispatchDate] = useState(existing?.dispatchDate ?? "");
+  const [arrivalDate, setArrivalDate] = useState(existing?.arrivalDate ?? today);
   const [note, setNote] = useState(existing?.note ?? "");
   const [rows, setRows] = useState<Row[]>(() => {
     if (existing) {
@@ -166,6 +153,26 @@ export default function IncomingForm({
 
   const stockOf = (productId: number) => stockBy[productId] ?? 0;
 
+  // chained per-row running stock: the same product on several lines adds up
+  // (line 2 of "abc" continues from line 1's result, not from shelf stock)
+  const stockRun = useMemo(() => {
+    const before: Record<string, number> = {};
+    const after: Record<string, number> = {};
+    const run: Record<number, number> = {};
+    for (const r of rows) {
+      const id = Number(r.productId);
+      if (!id) continue;
+      const qty = piecesOf(r);
+      const b = run[id] ?? stockOf(id);
+      const a = b + qty;
+      run[id] = a;
+      before[r.key] = b;
+      after[r.key] = a;
+    }
+    return { before, after };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, stockBy]);
+
   const selectedSupplier = suppliers.find((s) => String(s.id) === supplierId);
   const isOwnFactory = selectedSupplier?.kind === "own";
 
@@ -178,10 +185,7 @@ export default function IncomingForm({
     if (!raw) return;
     try {
       const d = JSON.parse(raw);
-      if (
-        d.rows?.length &&
-        confirm("An unsaved incoming entry was found. Restore it?")
-      ) {
+      if (d.rows?.length && confirm("An unsaved incoming entry was found. Restore it?")) {
         setSupplierId(d.supplierId ?? "");
         setBillNo(d.billNo ?? "");
         setDispatchDate(d.dispatchDate ?? "");
@@ -202,14 +206,7 @@ export default function IncomingForm({
     const t = setTimeout(() => {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({
-          supplierId,
-          billNo,
-          dispatchDate,
-          arrivalDate,
-          note,
-          rows,
-        }),
+        JSON.stringify({ supplierId, billNo, dispatchDate, arrivalDate, note, rows }),
       );
     }, 500);
     return () => clearTimeout(t);
@@ -239,10 +236,7 @@ export default function IncomingForm({
 
   const leadDays =
     dispatchDate && arrivalDate
-      ? Math.round(
-          (new Date(arrivalDate).getTime() - new Date(dispatchDate).getTime()) /
-            86400000,
-        )
+      ? Math.round((new Date(arrivalDate).getTime() - new Date(dispatchDate).getTime()) / 86400000)
       : null;
 
   function patch(key: string, change: Partial<Row>) {
@@ -265,10 +259,7 @@ export default function IncomingForm({
 
   function chooseProduct(key: string, productId: string) {
     const p = productById[Number(productId)];
-    patch(key, {
-      productId,
-      piecesPerBox: p?.packings.length ? String(p.packings[0]) : "",
-    });
+    patch(key, { productId, piecesPerBox: p?.packings.length ? String(p.packings[0]) : "" });
   }
 
   function addRow() {
@@ -293,9 +284,7 @@ export default function IncomingForm({
   }
 
   function removeRow(key: string) {
-    setRows((rs) =>
-      rs.length === 1 ? [emptyRow()] : rs.filter((r) => r.key !== key),
-    );
+    setRows((rs) => (rs.length === 1 ? [emptyRow()] : rs.filter((r) => r.key !== key)));
   }
 
   function save() {
@@ -316,9 +305,7 @@ export default function IncomingForm({
             loose_pieces: Number(x.loose) || 0,
             cartons: Number(x.cartons) || null,
             carton_group: x.group
-              ? [...new Set(all.map((a) => a.group).filter(Boolean))].indexOf(
-                  x.group,
-                ) + 1
+              ? [...new Set(all.map((a) => a.group).filter(Boolean))].indexOf(x.group) + 1
               : null,
             rate_paise: toPaise(x.rate || "0"),
             amount_paise: piecesOf(x) * toPaise(x.rate || "0"),
@@ -339,17 +326,10 @@ export default function IncomingForm({
         title={existing ? "Edit incoming bill" : "New incoming"}
         subtitle={`${depotName} · goods received`}
       >
-        <button
-          onClick={() => router.push("/incoming")}
-          className={btnGhostCls}
-        >
+        <button onClick={() => router.push("/incoming")} className={btnGhostCls}>
           Cancel
         </button>
-        <button
-          onClick={save}
-          disabled={pending || filledRows === 0}
-          className={btnCls}
-        >
+        <button onClick={save} disabled={pending || filledRows === 0} className={btnCls}>
           <span className="inline-flex items-center gap-1.5">
             <Save size={14} /> {pending ? "Saving…" : "Save bill"}
           </span>
@@ -387,11 +367,7 @@ export default function IncomingForm({
           />
         </Field>
         <Field label="Supplier bill no.">
-          <input
-            value={billNo}
-            onChange={(e) => setBillNo(e.target.value)}
-            className={inputCls}
-          />
+          <input value={billNo} onChange={(e) => setBillNo(e.target.value)} className={inputCls} />
         </Field>
         <Field label="Dispatch date" hint="when it left the factory">
           <input
@@ -403,11 +379,7 @@ export default function IncomingForm({
         </Field>
         <Field
           label="Arrival date *"
-          hint={
-            leadDays !== null
-              ? `${leadDays} days in transit`
-              : "when it reached the depot"
-          }
+          hint={leadDays !== null ? `${leadDays} days in transit` : "when it reached the depot"}
         >
           <input
             type="date"
@@ -417,11 +389,7 @@ export default function IncomingForm({
           />
         </Field>
         <Field label="Note">
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className={inputCls}
-          />
+          <input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
         </Field>
       </div>
 
@@ -449,8 +417,7 @@ export default function IncomingForm({
                 : products;
               const prod = productById[Number(r.productId)];
               const qty = piecesOf(r);
-              const prevSameGroup =
-                i > 0 && rows[i - 1].group && rows[i - 1].group === r.group;
+              const prevSameGroup = i > 0 && rows[i - 1].group && rows[i - 1].group === r.group;
               return (
                 <tr
                   key={r.key}
@@ -468,21 +435,12 @@ export default function IncomingForm({
                   <td className="px-2 py-1.5">
                     <SearchableSelect
                       value={r.categoryId}
-                      onChange={(v) =>
-                        patch(r.key, {
-                          categoryId: v,
-                          productId: "",
-                          piecesPerBox: "",
-                        })
-                      }
+                      onChange={(v) => patch(r.key, { categoryId: v, productId: "", piecesPerBox: "" })}
                       className={inputCls}
                       placeholder="All"
                       options={[
                         { value: "", label: "All" },
-                        ...categories.map((c) => ({
-                          value: String(c.id),
-                          label: c.name,
-                        })),
+                        ...categories.map((c) => ({ value: String(c.id), label: c.name })),
                       ]}
                     />
                   </td>
@@ -494,20 +452,14 @@ export default function IncomingForm({
                       placeholder="Choose product…"
                       options={[
                         { value: "", label: "Choose product…" },
-                        ...inCat.map((p) => ({
-                          value: String(p.id),
-                          label: p.label,
-                        })),
+                        ...inCat.map((p) => ({ value: String(p.id), label: p.label })),
                       ]}
                     />
                     {prod && (
                       <div className="mt-0.5 text-[10px] text-ink-subtle">
-                        stock on {stockDate}: {stockOf(prod.id)}
+                        stock on {stockDate}: {stockRun.before[r.key] ?? stockOf(prod.id)}
                         {qty > 0 && (
-                          <span className="text-pos">
-                            {" "}
-                            → {stockOf(prod.id) + qty}
-                          </span>
+                          <span className="text-pos"> → {stockRun.after[r.key] ?? stockOf(prod.id) + qty}</span>
                         )}
                       </div>
                     )}
@@ -524,9 +476,7 @@ export default function IncomingForm({
                     {prod && prod.packings.length > 1 ? (
                       <select
                         value={r.piecesPerBox}
-                        onChange={(e) =>
-                          patch(r.key, { piecesPerBox: e.target.value })
-                        }
+                        onChange={(e) => patch(r.key, { piecesPerBox: e.target.value })}
                         className={inputCls}
                       >
                         {prod.packings.map((n) => (
@@ -539,9 +489,7 @@ export default function IncomingForm({
                       <input
                         inputMode="numeric"
                         value={r.piecesPerBox}
-                        onChange={(e) =>
-                          patch(r.key, { piecesPerBox: e.target.value })
-                        }
+                        onChange={(e) => patch(r.key, { piecesPerBox: e.target.value })}
                         className={inputCls + " text-right"}
                       />
                     )}
@@ -550,9 +498,7 @@ export default function IncomingForm({
                     <input
                       inputMode="numeric"
                       value={r.cartons}
-                      onChange={(e) =>
-                        patch(r.key, { cartons: e.target.value })
-                      }
+                      onChange={(e) => patch(r.key, { cartons: e.target.value })}
                       placeholder="—"
                       title={
                         r.group
@@ -571,9 +517,7 @@ export default function IncomingForm({
                       className={inputCls + " text-right"}
                     />
                   </td>
-                  <td className="tabular px-2 py-3 text-right font-medium">
-                    {qty || ""}
-                  </td>
+                  <td className="tabular px-2 py-3 text-right font-medium">{qty || ""}</td>
                   <td className="px-2 py-1.5">
                     <input
                       inputMode="decimal"
@@ -615,21 +559,14 @@ export default function IncomingForm({
           </tbody>
           <tfoot>
             <tr className="bg-bg font-medium">
-              <td
-                colSpan={5}
-                className="px-2 py-2 text-right text-[12px] text-ink-muted"
-              >
+              <td colSpan={5} className="px-2 py-2 text-right text-[12px] text-ink-muted">
                 {filledRows} line{filledRows === 1 ? "" : "s"}
               </td>
-              <td className="tabular px-2 py-2 text-right">
-                {totalCartons || ""}
-              </td>
+              <td className="tabular px-2 py-2 text-right">{totalCartons || ""}</td>
               <td></td>
               <td className="tabular px-2 py-2 text-right">{totalPieces}</td>
               <td></td>
-              <td className="tabular px-2 py-2 text-right">
-                {formatPaise(totalAmount)}
-              </td>
+              <td className="tabular px-2 py-2 text-right">{formatPaise(totalAmount)}</td>
               <td></td>
             </tr>
           </tfoot>
@@ -643,14 +580,12 @@ export default function IncomingForm({
           </span>
         </button>
         <span className="text-[11px] text-ink-subtle">
-          Enter in the Rate box adds a line · the box icon adds a product inside
-          the same carton (counted once) · pieces = boxes × pcs/box × cartons +
-          loose
+          Enter in the Rate box adds a line · the box icon adds a product inside the same carton
+          (counted once) · pieces = boxes × pcs/box × cartons + loose
         </span>
         {!existing && (
           <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-warn">
-            <TriangleAlert size={12} /> draft saved in this browser until you
-            press Save
+            <TriangleAlert size={12} /> draft saved in this browser until you press Save
           </span>
         )}
       </div>

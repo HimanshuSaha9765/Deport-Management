@@ -46,8 +46,7 @@ export default async function DamagePage() {
   // down to one category before the user ever opens the product dropdown
   const products = (prods ?? []).map((p) => ({
     id: p.id as number,
-    category:
-      ((p.categories as { name?: string } | null)?.name as string) ?? "",
+    category: ((p.categories as { name?: string } | null)?.name as string) ?? "",
     name: [
       p.name,
       p.size,
@@ -76,12 +75,10 @@ export default async function DamagePage() {
 
   // every category that has a product, not only those that have been damaged
   const categories = Array.from(
-    new Set(
-      [
-        ...products.map((p) => p.category),
-        ...rows.map((r) => r.category),
-      ].filter(Boolean),
-    ),
+    new Set([
+      ...products.map((p) => p.category),
+      ...rows.map((r) => r.category),
+    ].filter(Boolean)),
   ).sort();
 
   // A missing view or function used to come back as an empty list, which
@@ -92,8 +89,7 @@ export default async function DamagePage() {
         <strong>Could not load this page.</strong>
         <div className="mt-1 font-mono text-[11px]">{error.message}</div>
         <div className="mt-1 text-ink-muted">
-          If this mentions a missing relation, run the latest SQL migration in
-          Supabase.
+          If this mentions a missing relation, run the latest SQL migration in Supabase.
         </div>
       </div>
     );
@@ -116,9 +112,7 @@ export default async function DamagePage() {
       }))}
       isAdmin={user.role === "admin"}
       fyLabel={fy.label}
-      today={new Date().toLocaleDateString("en-CA", {
-        timeZone: "Asia/Kolkata",
-      })}
+      today={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
     />
   );
 }

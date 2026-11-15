@@ -103,27 +103,18 @@ export default function SuppliersClient({
         items={[
           { label: "Suppliers / transport", value: String(suppliers.length) },
           { label: `Total value ${fyLabel}`, value: formatPaise(totalValueFy) },
-          {
-            label: `Paid ${fyLabel} (outside only)`,
-            value: formatPaise(totalPaidFy),
-          },
+          { label: `Paid ${fyLabel} (outside only)`, value: formatPaise(totalPaidFy) },
           {
             label: "Total payable",
             value: formatPaise(totalPayable),
             tone: totalPayable > 0 ? "text-neg" : "",
           },
-          {
-            label: "Average arrival",
-            value: avgArrival ? `${avgArrival} days` : "—",
-          },
+          { label: "Average arrival", value: avgArrival ? `${avgArrival} days` : "—" },
         ]}
       />
 
       <div className="relative max-w-sm">
-        <Search
-          size={14}
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle"
-        />
+        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-subtle" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -139,9 +130,7 @@ export default function SuppliersClient({
               <th className="px-3 py-2 font-medium">Supplier / Transport</th>
               <th className="px-3 py-2 font-medium">Phone</th>
               <th className="px-3 py-2 text-right font-medium">Bills (FY)</th>
-              <th className="px-3 py-2 text-right font-medium">
-                Total value (FY)
-              </th>
+              <th className="px-3 py-2 text-right font-medium">Total value (FY)</th>
               <th className="px-3 py-2 text-right font-medium">Paid (FY)</th>
               <th className="px-3 py-2 text-right font-medium">Payable</th>
               <th className="px-3 py-2 text-right font-medium">Avg arrival</th>
@@ -150,10 +139,7 @@ export default function SuppliersClient({
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr
-                key={s.id}
-                className="border-b border-border last:border-0 hover:bg-bg/60"
-              >
+              <tr key={s.id} className="border-b border-border last:border-0 hover:bg-bg/60">
                 <td className="px-3 py-2">
                   <span className="font-medium">{s.name}</span>
                   {s.kind === "own" && (
@@ -169,9 +155,7 @@ export default function SuppliersClient({
                 </td>
                 <td className="px-3 py-2 text-ink-muted">{s.phone ?? "—"}</td>
                 <td className="tabular px-3 py-2 text-right">{s.bills}</td>
-                <td className="tabular px-3 py-2 text-right">
-                  {formatPaise(s.totalValue)}
-                </td>
+                <td className="tabular px-3 py-2 text-right">{formatPaise(s.totalValue)}</td>
                 <td className="tabular px-3 py-2 text-right text-ink-muted">
                   {formatPaise(s.paid)}
                 </td>
@@ -196,19 +180,12 @@ export default function SuppliersClient({
                     </Link>
                     {isAdmin && (
                       <>
-                        <button
-                          onClick={() => setEditing(s)}
-                          className={btnGhostCls}
-                        >
+                        <button onClick={() => setEditing(s)} className={btnGhostCls}>
                           <Pencil size={13} />
                         </button>
                         <form action={run(setSupplierActiveAction)}>
                           <input type="hidden" name="id" value={s.id} />
-                          <input
-                            type="hidden"
-                            name="active"
-                            value={String(!s.isActive)}
-                          />
+                          <input type="hidden" name="active" value={String(!s.isActive)} />
                           <button className={btnGhostCls} disabled={pending}>
                             {s.isActive ? "Disable" : "Enable"}
                           </button>
@@ -216,8 +193,7 @@ export default function SuppliersClient({
                         <form
                           action={run(deleteSupplierAction)}
                           onSubmit={(e) => {
-                            if (!confirm(`Delete "${s.name}" permanently?`))
-                              e.preventDefault();
+                            if (!confirm(`Delete "${s.name}" permanently?`)) e.preventDefault();
                           }}
                         >
                           <input type="hidden" name="id" value={s.id} />
@@ -238,17 +214,11 @@ export default function SuppliersClient({
 
       {editing && (
         <Modal
-          title={
-            editing === "new" ? "New supplier / transport" : "Edit supplier"
-          }
+          title={editing === "new" ? "New supplier / transport" : "Edit supplier"}
           onClose={() => setEditing(null)}
         >
           <form action={run(saveSupplierAction)} className="space-y-3">
-            <input
-              type="hidden"
-              name="id"
-              value={editing === "new" ? "" : editing.id}
-            />
+            <input type="hidden" name="id" value={editing === "new" ? "" : editing.id} />
             <Field
               label="Source type *"
               hint="Own factory: goods are valued but nothing is payable. Outside supplier: the value becomes a payable."
@@ -278,19 +248,14 @@ export default function SuppliersClient({
                 className={inputCls}
               />
             </Field>
-            <Field
-              label="Opening payable ₹"
-              hint="what you already owed them before you started"
-            >
+            <Field label="Opening payable ₹" hint="what you already owed them before you started">
               <input
                 name="opening_payable"
                 type="number"
                 step="0.01"
                 min={0}
                 defaultValue={
-                  editing === "new"
-                    ? "0"
-                    : (editing.openingPayable / 100).toFixed(2)
+                  editing === "new" ? "0" : (editing.openingPayable / 100).toFixed(2)
                 }
                 className={inputCls}
               />
@@ -299,11 +264,7 @@ export default function SuppliersClient({
               <button className={btnCls} disabled={pending}>
                 {editing === "new" ? "Create" : "Save changes"}
               </button>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className={btnGhostCls}
-              >
+              <button type="button" onClick={() => setEditing(null)} className={btnGhostCls}>
                 Cancel
               </button>
             </div>

@@ -18,31 +18,19 @@ export default async function ProductRecordPage() {
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
 
-  const [
-    { data: prods },
-    { data: bands },
-    { data: prices },
-    { data: lastMove },
-    { data: depot },
-  ] = await Promise.all([
-    db
-      .from("products")
-      .select(
-        "id, code, name, size, thickness, special_feature, finish, colour, material, is_active, categories(name)",
-      )
-      .order("name"),
-    db.from("v_stock_band").select("*").eq("depot_id", scope.depotId),
-    db.from("v_product_prices").select("*").eq("depot_id", scope.depotId),
-    db
-      .from("v_product_last_movement")
-      .select("*")
-      .eq("depot_id", scope.depotId),
-    db
-      .from("depots")
-      .select("name, company_name, address")
-      .eq("id", scope.depotId)
-      .single(),
-  ]);
+  const [{ data: prods }, { data: bands }, { data: prices }, { data: lastMove }, { data: depot }] =
+    await Promise.all([
+      db
+        .from("products")
+        .select(
+          "id, code, name, size, thickness, special_feature, finish, colour, material, is_active, categories(name)",
+        )
+        .order("name"),
+      db.from("v_stock_band").select("*").eq("depot_id", scope.depotId),
+      db.from("v_product_prices").select("*").eq("depot_id", scope.depotId),
+      db.from("v_product_last_movement").select("*").eq("depot_id", scope.depotId),
+      db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
+    ]);
 
   const hide = (v: unknown) => {
     const s = String(v ?? "").trim();
@@ -50,12 +38,8 @@ export default async function ProductRecordPage() {
   };
 
   const bandBy = new Map((bands ?? []).map((b) => [b.product_id as number, b]));
-  const priceBy = new Map(
-    (prices ?? []).map((p) => [p.product_id as number, p]),
-  );
-  const moveBy = new Map(
-    (lastMove ?? []).map((m) => [m.product_id as number, m]),
-  );
+  const priceBy = new Map((prices ?? []).map((p) => [p.product_id as number, p]));
+  const moveBy = new Map((lastMove ?? []).map((m) => [m.product_id as number, m]));
 
   const today = new Date();
 
@@ -81,8 +65,7 @@ export default async function ProductRecordPage() {
       ]
         .filter((x) => x && String(x).trim() !== "")
         .join(" "),
-      category:
-        (p.categories as unknown as { name: string } | null)?.name ?? "—",
+      category: (p.categories as unknown as { name: string } | null)?.name ?? "—",
       active: p.is_active as boolean,
       pieces,
       // same rule as the Products page: no history at this depot means no

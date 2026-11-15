@@ -2,15 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/supabase/admin";
-import {
-  assertAdmin,
-  assertDepotAccess,
-  assertUser,
-  requireUser,
-} from "@/lib/auth";
+import { assertAdmin, assertDepotAccess, assertUser, requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { annotateLines, writeAudit, auditBlock } from "@/lib/audit";
 import { formatPaise } from "@/lib/money";
+import { entryDateProblem } from "@/lib/date";
 import type { ActionResult } from "@/components/ui";
 
 export type LinePayload = {
@@ -35,10 +31,7 @@ export type BillPayload = {
 };
 
 function fail(e: unknown): ActionResult {
-  return {
-    ok: false,
-    message: e instanceof Error ? e.message : "Something went wrong.",
-  };
+  return { ok: false, message: e instanceof Error ? e.message : "Something went wrong." };
 }
 
 /**
@@ -54,9 +47,12 @@ export async function savePurchaseBillAction(
     const scope = await getScope(user);
     assertDepotAccess(user, scope.depotId);
 
-    if (!payload.supplier_id)
-      throw new Error("Choose a supplier or transport.");
+    if (!payload.supplier_id) throw new Error("Choose a supplier or transport.");
     if (!payload.arrival_date) throw new Error("Arrival date is required.");
+    const arrivalErr = entryDateProblem(payload.arrival_date);
+    if (arrivalErr) throw new Error(arrivalErr);
+    const dispatchErr = entryDateProblem(payload.dispatch_date ?? "");
+    if (dispatchErr) throw new Error(dispatchErr);
     if (payload.dispatch_date && payload.dispatch_date > payload.arrival_date) {
       throw new Error("Arrival date cannot be before the dispatch date.");
     }
@@ -64,8 +60,7 @@ export async function savePurchaseBillAction(
     const lines = payload.lines.filter(
       (l) => l.product_id && l.boxes * l.pieces_per_box + l.loose_pieces > 0,
     );
-    if (lines.length === 0)
-      throw new Error("Add at least one product line with a quantity.");
+    if (lines.length === 0) throw new Error("Add at least one product line with a quantity.");
 
     const bad = lines.find((l) => l.rate_paise < 0 || l.amount_paise < 0);
     if (bad) throw new Error("Rate and amount cannot be negative.");
@@ -92,19 +87,14 @@ export async function savePurchaseBillAction(
     // successful save into an error message.
     await auditBlock(async () => {
       const [{ data: sup }, { data: saved }] = await Promise.all([
-        db
-          .from("suppliers")
-          .select("name")
-          .eq("id", payload.supplier_id)
-          .single(),
+        db.from("suppliers").select("name").eq("id", payload.supplier_id).single(),
         db
           .from("purchase_bills")
           .select("arrival_date, fy_start_year")
           .eq("id", billId)
           .single(),
       ]);
-      const supName =
-        (sup?.name as string) ?? `supplier #${payload.supplier_id}`;
+      const supName = (sup?.name as string) ?? `supplier #${payload.supplier_id}`;
       const total = lines.reduce((s, l) => s + l.amount_paise, 0);
       await writeAudit({
         entity: "purchase_bill",
@@ -144,9 +134,7 @@ export async function savePurchaseBillAction(
   }
 }
 
-export async function deletePurchaseBillAction(
-  fd: FormData,
-): Promise<ActionResult> {
+export async function deletePurchaseBillAction(fd: FormData): Promise<ActionResult> {
   try {
     const user = await assertAdmin();
     const id = Number(fd.get("id"));
@@ -156,16 +144,12 @@ export async function deletePurchaseBillAction(
     const [{ data: bill }, { data: oldLines }] = await Promise.all([
       db
         .from("purchase_bills")
-        .select(
-          "supplier_bill_no, arrival_date, fy_start_year, depot_id, suppliers(name)",
-        )
+        .select("supplier_bill_no, arrival_date, fy_start_year, depot_id, suppliers(name)")
         .eq("id", id)
         .single(),
       db
         .from("purchase_lines")
-        .select(
-          "product_id, boxes, pieces_per_box, loose_pieces, rate_paise, amount_paise",
-        )
+        .select("product_id, boxes, pieces_per_box, loose_pieces, rate_paise, amount_paise")
         .eq("bill_id", id),
     ]);
 
@@ -174,8 +158,7 @@ export async function deletePurchaseBillAction(
     if (error) throw new Error(error.message);
 
     const supName =
-      ((bill?.suppliers as unknown as { name: string } | null)
-        ?.name as string) ?? null;
+      ((bill?.suppliers as unknown as { name: string } | null)?.name as string) ?? null;
     const lines = (oldLines ?? []) as {
       product_id: number;
       boxes: number;
@@ -185,25 +168,25 @@ export async function deletePurchaseBillAction(
       amount_paise: number;
     }[];
 
-    await auditBlock(async () => {
-      await writeAudit({
-        entity: "purchase_bill",
-        action: "delete",
-        actor: user.username,
-        entityId: id,
-        depotId: (bill?.depot_id as number) ?? null,
-        fy: (bill?.fy_start_year as number) ?? null,
-        summary: `Deleted purchase bill “${
-          (bill?.supplier_bill_no as string) || `#${id}`
-        }” · ${supName ?? "supplier"} · arrived ${(bill?.arrival_date as string) ?? "?"}`,
-        details: {
-          supplier_bill_no: bill?.supplier_bill_no ?? null,
-          supplier: supName,
-          arrival_date: bill?.arrival_date ?? null,
-          lines: await annotateLines(lines),
-        },
+      await auditBlock(async () => {
+        await writeAudit({
+          entity: "purchase_bill",
+          action: "delete",
+          actor: user.username,
+          entityId: id,
+          depotId: (bill?.depot_id as number) ?? null,
+          fy: (bill?.fy_start_year as number) ?? null,
+          summary: `Deleted purchase bill “${
+            (bill?.supplier_bill_no as string) || `#${id}`
+          }” · ${supName ?? "supplier"} · arrived ${(bill?.arrival_date as string) ?? "?"}`,
+          details: {
+            supplier_bill_no: bill?.supplier_bill_no ?? null,
+            supplier: supName,
+            arrival_date: bill?.arrival_date ?? null,
+            lines: await annotateLines(lines),
+          },
+        });
       });
-    });
 
     revalidatePath("/incoming");
     revalidatePath("/products");
@@ -251,10 +234,7 @@ export async function stockAsOfAction(
   });
 
   const out: Record<number, number> = {};
-  for (const r of (data ?? []) as unknown as {
-    product_id: number;
-    pieces: number;
-  }[]) {
+  for (const r of (data ?? []) as unknown as { product_id: number; pieces: number }[]) {
     out[r.product_id] = r.pieces;
   }
 

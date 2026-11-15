@@ -12,50 +12,35 @@ export default async function SupplierPaymentsPage() {
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
 
-  const [
-    { data, error },
-    { data: sups },
-    { data: modes },
-    { data: running },
-    { data: depot },
-  ] = await Promise.all([
-    db
-      .from("v_supplier_payment_list")
-      .select("*")
-      .eq("depot_id", scope.depotId)
-      .gte("pay_date", fy.start)
-      .lte("pay_date", fy.end)
-      .order("pay_date", { ascending: true })
-      .order("id", { ascending: true }),
-    // only outsiders: you never pay your own factory
-    db
-      .from("suppliers")
-      .select("id, name, kind")
-      .eq("depot_id", scope.depotId)
-      .eq("is_active", true)
-      .neq("kind", "own")
-      .order("name"),
-    db
-      .from("payment_modes")
-      .select("id, name, kind")
-      .eq("is_active", true)
-      .order("name"),
-    db.rpc("fn_supplier_running", { p_depot: scope.depotId }),
-    db
-      .from("depots")
-      .select("name, company_name, address")
-      .eq("id", scope.depotId)
-      .single(),
-  ]);
+  const [{ data, error }, { data: sups }, { data: modes }, { data: running }, { data: depot }] =
+    await Promise.all([
+      db
+        .from("v_supplier_payment_list")
+        .select("*")
+        .eq("depot_id", scope.depotId)
+        .gte("pay_date", fy.start)
+        .lte("pay_date", fy.end)
+        .order("pay_date", { ascending: true })
+        .order("id", { ascending: true }),
+      // only outsiders: you never pay your own factory
+      db
+        .from("suppliers")
+        .select("id, name, kind")
+        .eq("depot_id", scope.depotId)
+        .eq("is_active", true)
+        .neq("kind", "own")
+        .order("name"),
+      db.from("payment_modes").select("id, name, kind").eq("is_active", true).order("name"),
+      db.rpc("fn_supplier_running", { p_depot: scope.depotId }),
+      db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
+    ]);
 
   if (error) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not load supplier payments.</strong>
         <div className="mt-1 font-mono text-[11px]">{error.message}</div>
-        <div className="mt-1 text-ink-muted">
-          Run migrations 21 and 22 in Supabase.
-        </div>
+        <div className="mt-1 text-ink-muted">Run migrations 21 and 22 in Supabase.</div>
       </div>
     );
   }
@@ -83,10 +68,7 @@ export default async function SupplierPaymentsPage() {
         note: (p.note as string) ?? "",
         balanceAfter: balanceAfter.get(p.id as number) ?? 0,
       }))}
-      suppliers={(sups ?? []).map((s) => ({
-        id: s.id as number,
-        name: s.name as string,
-      }))}
+      suppliers={(sups ?? []).map((s) => ({ id: s.id as number, name: s.name as string }))}
       modes={(modes ?? []).map((m) => ({
         id: m.id as number,
         name: m.name as string,
@@ -95,9 +77,7 @@ export default async function SupplierPaymentsPage() {
       company={await getCompany(scope.depotId)}
       isAdmin={user.role === "admin"}
       fyLabel={fy.label}
-      today={new Date().toLocaleDateString("en-CA", {
-        timeZone: "Asia/Kolkata",
-      })}
+      today={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
     />
   );
 }

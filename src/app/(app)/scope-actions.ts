@@ -11,21 +11,13 @@ export async function setDepotAction(depotId: number) {
   const user = await assertUser();
   assertDepotAccess(user, depotId);
   const store = await cookies();
-  store.set(DEPOT_COOKIE, String(depotId), {
-    path: "/",
-    maxAge: YEAR,
-    sameSite: "lax",
-  });
+  store.set(DEPOT_COOKIE, String(depotId), { path: "/", maxAge: YEAR, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
 
 export async function setFyAction(fy: number) {
   await assertUser();
   const store = await cookies();
-  store.set(FY_COOKIE, String(fy), {
-    path: "/",
-    maxAge: YEAR,
-    sameSite: "lax",
-  });
+  store.set(FY_COOKIE, String(fy), { path: "/", maxAge: YEAR, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
