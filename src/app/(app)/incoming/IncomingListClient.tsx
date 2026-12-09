@@ -13,6 +13,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -205,7 +206,7 @@ export default function IncomingListClient({
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
         <table className="w-full min-w-[860px] text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -315,6 +316,92 @@ export default function IncomingListClient({
         </table>
         {rows.length === 0 && <Empty text="No incoming bills in this financial year yet." />}
       </div>
+      <CardList>
+
+            {rows.length === 0 ? (
+              <Empty text="No incoming bills in this financial year yet." />
+            ) : (
+              <>
+                {rows.map((b) => (
+                  <Card
+                    key={b.id}
+                    title={
+                      <>
+                        {b.supplier}
+                        {b.isOwn && (
+                          <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-medium text-brand">
+                            own factory
+                          </span>
+                        )}
+                      </>
+                    }
+                    subtitle={`${b.arrivalDate} · bill ${b.billNo ?? "—"}`}
+                    right={formatPaise(b.total)}
+                    lines={
+                      <>
+                        <span>
+                          {b.products} product{b.products === 1 ? "" : "s"}
+                        </span>
+                        <span>{b.cartons || "—"} cartons</span>
+                        {b.dispatchDate ? (
+                          <span>
+                            transit{" "}
+                            {Math.round(
+                              (new Date(b.arrivalDate).getTime() - new Date(b.dispatchDate).getTime()) /
+                                86400000,
+                            )}
+                            d
+                          </span>
+                        ) : null}
+                      </>
+                    }
+                    actions={
+                      <>
+                        <input
+                          type="checkbox"
+                          checked={picked.has(b.id)}
+                          onChange={() => toggle(b.id)}
+                          className="h-3.5 w-3.5"
+                          aria-label={`Select bill from ${b.supplier}`}
+                        />
+                        <div className="ml-auto flex gap-1.5">
+                          <Link href={`/incoming/print?ids=${b.id}`} target="_blank" className={btnGhostCls} title="Print this bill">
+                            <Printer size={13} />
+                          </Link>
+                          <Link href={`/incoming/${recordSlug(b.id, b.supplier, b.arrivalDate)}`} className={btnGhostCls} title="View & print">
+                            <Eye size={13} />
+                          </Link>
+                          {isAdmin && (
+                            <>
+                              <Link href={`/incoming/new?edit=${b.id}`} className={btnGhostCls} title="Edit">
+                                <Pencil size={13} />
+                              </Link>
+                              <form
+                                action={run}
+                                onSubmit={(e) => {
+                                  if (
+                                    !confirm(
+                                      "Delete this bill permanently? The stock it added will be reversed.",
+                                    )
+                                  )
+                                    e.preventDefault();
+                                }}
+                              >
+                                <input type="hidden" name="id" value={b.id} />
+                                <button className={btnDangerCls} disabled={pending}>
+                                  <Trash2 size={13} />
+                                </button>
+                              </form>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    }
+                  />
+                ))}
+              </>
+            )}
+      </CardList>
     </div>
   );
 }

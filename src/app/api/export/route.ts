@@ -188,16 +188,36 @@ export async function GET(req: NextRequest) {
     })),
   );
 
+  // Supabase caps any single query at 1000 rows — a growing year crossed
+  // that and the export silently lost the newest bills' lines. Chunked.
+  async function fetchInChunks(
+    table: string,
+    columns: string,
+    column: string,
+    ids: number[],
+  ): Promise<Record<string, unknown>[]> {
+    const out: Record<string, unknown>[] = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await db
+        .from(table)
+        .select(columns)
+        .in(column, ids.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      out.push(...((data ?? []) as unknown as Record<string, unknown>[]));
+    }
+    return out;
+  }
+
   // ── 3. Sales lines ───────────────────────────────────────────────────────
   const billIds = (bills ?? []).map((b) => b.id as number);
-  const { data: sLines } = billIds.length
-    ? await db
-        .from("sales_lines")
-        .select(
-          "id, bill_id, product_id, boxes, pieces_per_box, loose_pieces, cartons, total_pieces, rate_paise, amount_paise",
-        )
-        .in("bill_id", billIds)
-    : { data: [] };
+  const sLines = billIds.length
+    ? await fetchInChunks(
+        "sales_lines",
+        "id, bill_id, product_id, boxes, pieces_per_box, loose_pieces, cartons, total_pieces, rate_paise, amount_paise",
+        "bill_id",
+        billIds,
+      )
+    : [];
 
   const { data: prods } = await db.from("products").select("id, code, name, category_id");
   const { data: cats } = await db.from("categories").select("id, name");
@@ -288,14 +308,14 @@ export async function GET(req: NextRequest) {
   );
 
   const pIds = pBills.map((b) => b.id as number);
-  const { data: pLines } = pIds.length
-    ? await db
-        .from("purchase_lines")
-        .select(
-          "bill_id, product_id, boxes, pieces_per_box, loose_pieces, cartons, total_pieces, rate_paise, amount_paise",
-        )
-        .in("bill_id", pIds)
-    : { data: [] };
+  const pLines = pIds.length
+    ? await fetchInChunks(
+        "purchase_lines",
+        "bill_id, product_id, boxes, pieces_per_box, loose_pieces, cartons, total_pieces, rate_paise, amount_paise",
+        "bill_id",
+        pIds,
+      )
+    : [];
 
   const pNo = new Map(pBills.map((b) => [b.id as number, b.supplier_bill_no as string]));
   const pDate = new Map(pBills.map((b) => [b.id as number, b.arrival_date as string]));
@@ -370,12 +390,14 @@ export async function GET(req: NextRequest) {
   );
 
   const payIds = (pays ?? []).map((p) => p.id as number);
-  const { data: allocs } = payIds.length
-    ? await db
-        .from("payment_allocations")
-        .select("payment_id, bill_id, amount_paise, roundoff_paise")
-        .in("payment_id", payIds)
-    : { data: [] };
+  const allocs = payIds.length
+    ? await fetchInChunks(
+        "payment_allocations",
+        "payment_id, bill_id, amount_paise, roundoff_paise",
+        "payment_id",
+        payIds,
+      )
+    : [];
   const payDate = new Map((pays ?? []).map((p) => [p.id as number, p.pay_date as string]));
   const payCust = new Map((pays ?? []).map((p) => [p.id as number, p.customer_name as string]));
 

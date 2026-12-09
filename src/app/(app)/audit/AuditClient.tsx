@@ -13,6 +13,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import PrintHeader, { type Company } from "@/components/PrintHeader";
 import { stampIST } from "@/lib/date";
 import { deleteAuditEntriesAction } from "./actions";
@@ -225,7 +226,7 @@ export default function AuditClient({
           </button>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[820px] text-[13px]">
             <thead>
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -312,6 +313,68 @@ export default function AuditClient({
           </table>
           {rows.length === 0 && <Empty text="No audit entries match these filters." />}
         </div>
+        <CardList>
+
+            {rows.length === 0 ? (
+              <Empty text="No audit entries match these filters." />
+            ) : (
+              <>
+                {rows.map((r) => (
+                  <div key={r.id}>
+                    <Card
+                      title={r.summary}
+                      subtitle={`${stampIST(new Date(r.at))} · ${r.actor ?? "—"} · ${entityLabel(r.entity)}`}
+                      right={<ActionPill action={r.action} />}
+                      lines={r.entity_id !== null ? <span>#{r.entity_id}</span> : null}
+                      onClick={() => setOpen(open === r.id ? null : r.id)}
+                      actions={
+                        <>
+                          <input
+                            type="checkbox"
+                            checked={sel.has(r.id)}
+                            onChange={() => toggle(r.id)}
+                            aria-label={`Select entry ${r.id}`}
+                          />
+                          <button
+                            className={btnDangerCls + " ml-auto"}
+                            disabled={pending}
+                            onClick={() =>
+                              del(
+                                [r.id],
+                                `Delete this audit entry permanently?\n\n${r.summary}`,
+                              )
+                            }
+                            title="Delete entry"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      }
+                    />
+                    {open === r.id && (
+                      <div className="mt-1.5 rounded-lg border border-border bg-surface-2 p-3">
+                        <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-ink-subtle">
+                          Full detail{r.entity_id !== null ? ` · reference #${r.entity_id}` : ""}
+                          {r.fy_start_year !== null
+                            ? ` · FY ${r.fy_start_year}-${String(r.fy_start_year + 1).slice(2)}`
+                            : ""}
+                        </div>
+                        {r.details === null || r.details === undefined ? (
+                          <span className="text-[12px] text-ink-subtle">
+                            No extra detail was stored for this entry.
+                          </span>
+                        ) : (
+                          <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-surface p-2.5 font-mono text-[11px] leading-relaxed">
+                            {JSON.stringify(r.details, null, 2)}
+                          </pre>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
+        </CardList>
       </div>
 
       {/* ── PDF, exactly as filtered ───────────────────────────────────── */}

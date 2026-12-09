@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Empty, PageHeader, btnGhostCls, inputCls } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 
@@ -184,7 +185,8 @@ export default function ProductLedger({
             hint="Opening stock is carried from earlier years — stock never resets."
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[1040px] text-[13px]">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -295,6 +297,55 @@ export default function ProductLedger({
               </tbody>
             </table>
           </div>
+          <CardList>
+
+                <div className="rounded-lg border border-border bg-bg/60 p-3 text-[12px] text-ink-muted">
+                  Opening stock carried into {fyLabel} ·{" "}
+                  <span className="tabular font-medium">{openingStock}</span>
+                </div>
+                {shown.map((r) => (
+                  <Card
+                    key={r.move_id}
+                    title={r.party}
+                    subtitle={r.move_date}
+                    right={r.pieces > 0 ? `+${r.pieces}` : r.pieces}
+                    rightTone={r.direction === "in" ? "text-pos" : "text-neg"}
+                    rightSub={`stock ${r.running_stock}`}
+                    className={
+                      r.source === "return"
+                        ? "bg-warn-soft/40"
+                        : r.source === "damage"
+                          ? "bg-neg-soft/60"
+                          : r.direction === "in"
+                            ? "bg-pos-soft/40"
+                            : "bg-neg-soft/40"
+                    }
+                    lines={
+                      <>
+                        <span className="capitalize">{r.source}</span>
+                        <span>
+                          {r.boxes || "—"} box · {r.pieces_per_box || "—"} pcs/box ·{" "}
+                          {r.loose_pieces || "—"} loose
+                        </span>
+                        <span>{r.cartons || "—"} cartons</span>
+                        <span>{r.rate_paise ? formatPaise(r.rate_paise) : "no rate"}</span>
+                        {r.bill_id && r.source === "purchase" ? (
+                          <Link href={`/incoming/${recordSlug(r.bill_id, r.party, r.move_date)}`} className="text-brand hover:underline">
+                            {r.bill_no ?? r.bill_id}
+                          </Link>
+                        ) : r.bill_id && (r.source === "sale" || r.source === "return") ? (
+                          <Link href={`/outgoing/${recordSlug(r.bill_id, r.party, r.move_date)}`} className="text-brand hover:underline">
+                            {r.bill_no ?? r.bill_id}
+                          </Link>
+                        ) : (
+                          <span>{r.bill_no ?? "—"}</span>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+          </CardList>
+          </>
         )}
       </div>
 

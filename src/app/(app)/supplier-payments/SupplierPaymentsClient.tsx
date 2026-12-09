@@ -14,6 +14,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise, toPaise } from "@/lib/money";
 import SearchableSelect from "@/components/SearchableSelect";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -428,7 +429,8 @@ export default function SupplierPaymentsClient({
         {shown.length === 0 ? (
           <Empty title="No supplier payments" hint="Record one with the button above." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[860px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
@@ -512,6 +514,48 @@ export default function SupplierPaymentsClient({
               </tfoot>
             </table>
           </div>
+          <CardList>
+
+            {shown.map((r) => (
+              <Card
+                key={r.id}
+                title={
+                  <>
+                    {r.supplier}
+                    {r.paidBy === "owner" && <Pill tone="warn">Owner</Pill>}
+                  </>
+                }
+                subtitle={`${r.payDate} · ${r.mode || "—"}`}
+                right={formatPaise(r.amount)}
+                rightTone="text-neg"
+                rightSub={
+                  <>
+                    {formatPaise(r.balanceAfter)}{" "}
+                    <span className="text-[10px]">{r.balanceAfter > 0 ? "still owed" : "in credit"}</span>
+                  </>
+                }
+                lines={
+                  <>
+                    {r.roundoff ? <span className="text-pos">compromise {formatPaise(r.roundoff)}</span> : null}
+                    {r.advance ? <span className="text-warn">advance {formatPaise(r.advance)}</span> : null}
+                  </>
+                }
+                actions={
+                  isAdmin && (
+                    <div className="ml-auto flex gap-1">
+                      <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => remove(r)} disabled={pending} className={btnGhostCls} title="Delete">
+                        <Trash2 size={14} className="text-neg" />
+                      </button>
+                    </div>
+                  )
+                }
+              />
+            ))}
+          </CardList>
+          </>
         )}
       </div>
 

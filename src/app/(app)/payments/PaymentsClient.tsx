@@ -12,6 +12,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -183,7 +184,8 @@ export default function PaymentsClient({
       {shown.length === 0 ? (
         <Empty title="No payments" hint="Record one with the button above." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[980px] text-[13px]">
             <thead>
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -275,6 +277,57 @@ export default function PaymentsClient({
             </tfoot>
           </table>
         </div>
+        <CardList>
+
+            {shown.map((p) => (
+              <Card
+                key={p.id}
+                title={p.customer}
+                subtitle={`${p.payDate} · ${p.mode}`}
+                right={formatPaise(p.amount)}
+                rightTone="text-pos"
+                rightSub={
+                  <span
+                    title={
+                      p.running < 0
+                        ? "In credit — the customer is in advance"
+                        : "Still owed across all years"
+                    }
+                  >
+                    bal {formatPaise(p.running)}
+                  </span>
+                }
+                lines={
+                  <>
+                    {p.roundoff ? (
+                      <span className={p.roundoff < 0 ? "text-neg" : "text-pos"}>
+                        round-off {formatPaise(p.roundoff)}
+                      </span>
+                    ) : null}
+                    {p.advance ? <span className="text-warn">advance {formatPaise(p.advance)}</span> : null}
+                  </>
+                }
+                actions={
+                  <div className="ml-auto flex gap-1.5">
+                    <Link href={`/customers/${recordSlug(p.customerId, p.customer)}`} className={btnGhostCls} title="Customer statement">
+                      <Eye size={13} />
+                    </Link>
+                    {role === "admin" && (
+                      <>
+                        <Link href={`/payments/new?edit=${p.id}`} className={btnGhostCls} title="Edit payment">
+                          <Pencil size={13} />
+                        </Link>
+                        <button onClick={() => remove(p)} disabled={pending} className={btnGhostCls} title="Delete">
+                          <Trash2 size={13} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                }
+              />
+            ))}
+        </CardList>
+        </>
       )}
       </div>
 

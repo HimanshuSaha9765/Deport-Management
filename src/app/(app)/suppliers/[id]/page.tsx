@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
 import { idFromSlug } from "@/lib/slug";
@@ -28,29 +29,39 @@ export default async function SupplierPage({
     .single();
   if (!supplier || supplier.depot_id !== scope.depotId) notFound();
 
-  const [{ data: bills }, { data: allBills }, { data: cartonRows }, { data: bal }] =
-    await Promise.all([
-    db
-      .from("purchase_bills")
-      .select(
-        "id, supplier_bill_no, dispatch_date, arrival_date, total_paise, purchase_lines(product_id)",
-      )
-      .eq("supplier_id", supplierId)
-      .eq("depot_id", scope.depotId)
-      .gte("arrival_date", fy.start)
-      .lte("arrival_date", fy.end)
-      .order("arrival_date", { ascending: true })
-      .order("id", { ascending: true }),
+  // fetchAllRows — a supplier's bills (this FY and all-time) grow without
+  // bound; one request truncates silently at 1000 rows
+  const [bills, allBills, cartonRows, { data: bal }] = await Promise.all([
+    fetchAllRows((r) => {
+      const q = db
+        .from("purchase_bills")
+        .select(
+          "id, supplier_bill_no, dispatch_date, arrival_date, total_paise, purchase_lines(product_id)",
+        )
+        .eq("supplier_id", supplierId)
+        .eq("depot_id", scope.depotId)
+        .gte("arrival_date", fy.start)
+        .lte("arrival_date", fy.end)
+        .order("arrival_date", { ascending: true })
+        .order("id", { ascending: true });
+      return r ? q.range(r[0], r[1]) : q;
+    }),
     // EVERY bill ever, oldest first — FIFO allocation must not restart at the
     // year boundary, otherwise an old unpaid bill would silently look settled
-    db
-      .from("purchase_bills")
-      .select("id, arrival_date, total_paise")
-      .eq("supplier_id", supplierId)
-      .eq("depot_id", scope.depotId)
-      .order("arrival_date", { ascending: true })
-      .order("id", { ascending: true }),
-    db.from("v_purchase_bill_cartons").select("bill_id, cartons"),
+    fetchAllRows((r) => {
+      const q = db
+        .from("purchase_bills")
+        .select("id, arrival_date, total_paise")
+        .eq("supplier_id", supplierId)
+        .eq("depot_id", scope.depotId)
+        .order("arrival_date", { ascending: true })
+        .order("id", { ascending: true });
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    fetchAllRows((r) => {
+      const q = db.from("v_purchase_bill_cartons").select("bill_id, cartons");
+      return r ? q.range(r[0], r[1]) : q;
+    }),
     db.from("v_supplier_balance").select("*").eq("supplier_id", supplierId).single(),
   ]);
 
@@ -101,7 +112,7 @@ export default async function SupplierPage({
         dispatchDate: b.dispatch_date,
         arrivalDate: b.arrival_date,
         total: b.total_paise,
-        products: new Set((b.purchase_lines ?? []).map((l) => l.product_id)).size,
+        products: new Set((b.purchase_lines ?? []).map((l: { product_id: number }) => l.product_id)).size,
         cartons: cartonsBy[b.id] ?? 0,
         remaining: remainingBy[b.id] ?? b.total_paise,
       }))}

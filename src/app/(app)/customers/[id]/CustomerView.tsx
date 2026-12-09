@@ -38,13 +38,29 @@ export type LedgerEntry = {
 };
 
 /** Which sheet the browser's print dialog will produce. */
-type PrintMode = "statement" | "withDue" | "pending" | "ledger";
+type PrintMode =
+  | "statement"
+  | "withDue"
+  | "pending"
+  | "ledger"
+  | "payments"
+  | "billsOnly";
 
 const PRINT_MODES: { id: PrintMode; label: string; hint: string }[] = [
   { id: "statement", label: "Statement", hint: "Date, bill no., amount, received, outstanding" },
   { id: "withDue", label: "Statement + due total", hint: "Same, with total due in the grand total" },
   { id: "pending", label: "Pending bills", hint: "Opening balance, bill no., date, amount, pending, due days" },
   { id: "ledger", label: "Bills & payments", hint: "Running outstanding after every bill and payment" },
+  {
+    id: "payments",
+    label: "Payments only",
+    hint: "Every payment with date, mode and amount — honours the date range",
+  },
+  {
+    id: "billsOnly",
+    label: "Bills only",
+    hint: "Every bill with date and amount — paid or not — honours the date range",
+  },
 ];
 
 type Sort = "oldest" | "latest" | "highValue" | "lowValue" | "highDue" | "lowDue";
@@ -71,6 +87,8 @@ export default function CustomerView({
   outstanding,
   advance,
   bills,
+  rangeMin,
+  rangeMax,
 }: {
   role: "admin" | "manager";
   customer: { id: number; name: string; phone: string | null; creditDays: number | null };
@@ -84,6 +102,9 @@ export default function CustomerView({
   outstanding: number;
   advance: number;
   bills: Bill[];
+  /** first/last date the printed range picker may choose (the shown period) */
+  rangeMin: string;
+  rangeMax: string;
 }) {
   const router = useRouter();
   const [sort, setSort] = useState<Sort>("oldest");
@@ -92,6 +113,10 @@ export default function CustomerView({
   const [printMode, setPrintMode] = useState<PrintMode>("statement");
   const [showPayments, setShowPayments] = useState(false);
   const [showRunning, setShowRunning] = useState(false);
+  // Optional date range for the printed sheets (Request 19). The screen
+  // always shows the whole period; only the PDF honours the range.
+  const [printFrom, setPrintFrom] = useState("");
+  const [printTo, setPrintTo] = useState("");
 
   // Every printed sheet covers bills that still owe money — a cleared bill
   // has nothing to chase, so it would only pad the page.
@@ -113,6 +138,41 @@ export default function CustomerView({
   const ledgerClosing = ledger.length
     ? ledger[ledger.length - 1].running_paise
     : openingBalance;
+
+  // Ledger rows inside the printed range. With no range set this is simply
+  // every row — the sheets behave exactly as before the range existed.
+  const rangeLedger = useMemo(
+    () =>
+      ledger.filter(
+        (e) =>
+          (!printFrom || e.entry_date >= printFrom) &&
+          (!printTo || e.entry_date <= printTo),
+      ),
+    [ledger, printFrom, printTo],
+  );
+  // What the customer's balance was the day before the range starts: the
+  // running figure of the last event before it, else the period opening.
+  // Negative = advance held. Raw ledger (SQL 41) makes this exact.
+  const rangeOpening = useMemo(() => {
+    if (!printFrom) return openingBalance;
+    const before = ledger.filter((e) => e.entry_date < printFrom);
+    return before.length ? before[before.length - 1].running_paise : openingBalance;
+  }, [ledger, printFrom, openingBalance]);
+  const rangeBillTotal = rangeLedger.reduce((s, e) => s + e.bill_paise, 0);
+  const rangePayTotal = rangeLedger.reduce((s, e) => s + e.payment_paise, 0);
+  const rangeClosing = rangeLedger.length
+    ? rangeLedger[rangeLedger.length - 1].running_paise
+    : rangeOpening;
+  const rangePayments = rangeLedger.filter((e) => e.kind === "payment");
+  const rangeBills = useMemo(
+    () =>
+      bills.filter(
+        (b) =>
+          (!printFrom || b.billDate >= printFrom) &&
+          (!printTo || b.billDate <= printTo),
+      ),
+    [bills, printFrom, printTo],
+  );
 
   const shown = useMemo(() => {
     const byDate = (a: Bill, b: Bill) =>
@@ -174,6 +234,24 @@ export default function CustomerView({
               </option>
             ))}
           </select>
+          <input
+            type="date"
+            value={printFrom}
+            onChange={(e) => setPrintFrom(e.target.value)}
+            min={rangeMin}
+            max={rangeMax}
+            className={inputCls + " w-auto"}
+            title="PDF start date (optional — blank = period start)"
+          />
+          <input
+            type="date"
+            value={printTo}
+            onChange={(e) => setPrintTo(e.target.value)}
+            min={rangeMin}
+            max={rangeMax}
+            className={inputCls + " w-auto"}
+            title="PDF end date (optional — blank = today)"
+          />
           <button onClick={() => window.print()} className={btnGhostCls}>
             <span className="inline-flex items-center gap-1.5">
               <Printer size={14} /> Save as PDF
@@ -472,10 +550,21 @@ export default function CustomerView({
         </div>
 
         <div className="mb-2 flex justify-between text-[11px]">
-          <div>{allYears ? "All unpaid bills" : `Statement for ${fyLabel}`}</div>
+          <div>
+            {(printFrom || printTo) &&
+            (printMode === "ledger" || printMode === "payments" || printMode === "billsOnly")
+              ? `Period: ${printFrom || "start"} → ${printTo || "today"}`
+              : allYears
+                ? "All unpaid bills"
+                : `Statement for ${fyLabel}`}
+          </div>
           {!allYears && (
             <div>
-              Opening balance: <strong>{formatPaise(openingBalance)}</strong>
+              Opening balance:{" "}
+              <strong>
+                {formatPaise(printMode === "ledger" && printFrom ? rangeOpening : openingBalance)}
+              </strong>
+              {printMode === "ledger" && printFrom && rangeOpening < 0 ? " (advance held)" : ""}
             </div>
           )}
         </div>
@@ -618,17 +707,20 @@ export default function CustomerView({
               </tr>
             </thead>
             <tbody>
-              {!allYears && (
+              {(!allYears || printFrom) && (
                 <tr>
                   <td colSpan={4} className="border border-black px-1.5 py-1 font-semibold">
-                    Opening balance brought forward
+                    {printFrom
+                      ? `Opening balance as on ${printFrom}`
+                      : "Opening balance brought forward"}
                   </td>
                   <td className="border border-black px-1.5 py-1 text-right font-semibold">
-                    {formatPaise(openingBalance)}
+                    {formatPaise(rangeOpening)}
+                    {rangeOpening < 0 ? " (advance held)" : ""}
                   </td>
                 </tr>
               )}
-              {ledger.map((e) => (
+              {rangeLedger.map((e) => (
                 <tr key={`${e.kind}-${e.ref_id}`}>
                   <td className="border border-black px-1.5 py-1">{e.entry_date}</td>
                   <td className="border border-black px-1.5 py-1">
@@ -652,13 +744,85 @@ export default function CustomerView({
                   Totals
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right font-bold">
-                  {formatPaise(ledgerBillTotal)}
+                  {formatPaise(rangeBillTotal)}
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right font-bold">
-                  {formatPaise(ledgerPayTotal)}
+                  {formatPaise(rangePayTotal)}
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right text-[13px] font-bold">
-                  {formatPaise(ledgerClosing)}
+                  {formatPaise(rangeClosing)}
+                  {rangeClosing < 0 ? " (advance held)" : ""}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        {/* ---- mode 5: payments only, for the chosen range ---- */}
+        {printMode === "payments" && (
+          <table className="w-full border-collapse text-[11px]">
+            <thead>
+              <tr>
+                {["Date", "Particulars", "Amount"].map((h) => (
+                  <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rangePayments.map((e) => (
+                <tr key={`pay-${e.ref_id}`}>
+                  <td className="border border-black px-1.5 py-1">{e.entry_date}</td>
+                  <td className="border border-black px-1.5 py-1">
+                    Payment received{e.mode_name ? ` · ${e.mode_name}` : ""}
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right">
+                    {formatPaise(e.payment_paise)}
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={2} className="border border-black px-1.5 py-1 text-right font-bold">
+                  {rangePayments.length} payment{rangePayments.length === 1 ? "" : "s"} — total
+                  received
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right text-[13px] font-bold">
+                  {formatPaise(rangePayments.reduce((s, e) => s + e.payment_paise, 0))}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+
+        {/* ---- mode 6: bills only — date and amount, paid or not ---- */}
+        {printMode === "billsOnly" && (
+          <table className="w-full border-collapse text-[11px]">
+            <thead>
+              <tr>
+                {["Date", "Bill no.", "Amount"].map((h) => (
+                  <th key={h} className="border border-black px-1.5 py-1 text-left font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rangeBills.map((b) => (
+                <tr key={`bill-${b.id}`}>
+                  <td className="border border-black px-1.5 py-1">{b.billDate}</td>
+                  <td className="border border-black px-1.5 py-1">{b.billNo}</td>
+                  <td className="border border-black px-1.5 py-1 text-right">
+                    {formatPaise(b.gross)}
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={2} className="border border-black px-1.5 py-1 text-right font-bold">
+                  {rangeBills.length} bill{rangeBills.length === 1 ? "" : "s"} — total
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right text-[13px] font-bold">
+                  {formatPaise(rangeBills.reduce((s, b) => s + b.gross, 0))}
                 </td>
               </tr>
             </tbody>

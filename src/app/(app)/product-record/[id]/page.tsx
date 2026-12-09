@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
@@ -38,17 +39,27 @@ export default async function ProductRecordDetail({
   const from = sp.from || "1900-01-01";
   const to = sp.to || "2999-12-31";
 
+  // fetchAllRows — a busy product's ledger grows without bound; one request
+  // truncates silently at 1000 rows. PostgREST slices AFTER the function has
+  // computed every running stock figure, so paging cannot corrupt it.
+  let loadError: string | null = null;
   const [{ data: product }, ledger, summary, company] = await Promise.all([
     db
       .from("products")
       .select("id, name, code, size, thickness, special_feature, finish, colour, material, categories(name)")
       .eq("id", productId)
       .single(),
-    db.rpc("fn_product_ledger", {
-      p_product: productId,
-      p_depot: scope.depotId,
-      p_from: from,
-      p_to: to,
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_product_ledger", {
+        p_product: productId,
+        p_depot: scope.depotId,
+        p_from: from,
+        p_to: to,
+      });
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch((e: unknown) => {
+      loadError = e instanceof Error ? e.message : "Could not load the ledger.";
+      return [];
     }),
     db.rpc("fn_product_summary", {
       p_product: productId,
@@ -74,7 +85,7 @@ export default async function ProductRecordDetail({
     );
   }
 
-  const err = ledger.error ?? summary.error;
+  const err = loadError ? { message: loadError } : summary.error;
   if (err) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
@@ -113,7 +124,7 @@ export default async function ProductRecordDetail({
         name: displayName,
         category: ((product.categories as { name?: string } | null)?.name as string) ?? "",
       }}
-      rows={((ledger.data as Record<string, unknown>[] | null) ?? []).map((m) => ({
+      rows={ledger.map((m) => ({
         id: Number(m.move_id ?? 0),
         date: String(m.move_date ?? ""),
         source: String(m.source ?? ""),

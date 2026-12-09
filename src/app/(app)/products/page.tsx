@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
 import { makeFY } from "@/lib/fy";
@@ -18,30 +19,40 @@ export default async function ProductsPage() {
   const today = todayIST();
   const asOf = fy.end < today ? fy.end : today;
 
-  const [{ data: products }, { data: categories }, { data: stock }, { data: prices }, company] =
-    await Promise.all([
-      db
+  // fetchAllRows — products, the stock snapshot and prices all grow; one
+  // request truncates silently at 1000 rows
+  const [products, { data: categories }, stock, prices, company] = await Promise.all([
+    fetchAllRows((r) => {
+      const q = db
         .from("products")
         .select(
           "id, category_id, code, name, size, thickness, special_feature, finish, colour, material, reorder_low, reorder_enough, reorder_good, is_active, product_packings(pieces_per_box)",
         )
-        .order("name"),
-      db.from("categories").select("id, name").order("name"),
-      // stock is strictly per depot; a product the depot has never handled
-      // simply has no row, so a new depot shows no phantom low-stock items
-      db.rpc("fn_stock_snapshot", { p_depot: scope.depotId, p_date: asOf }),
-      // average buy/sell are PER DEPOT — depot 2 may buy the same item at
-      // a different rate, so a company-wide average would mislead
-      db
+        .order("name");
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    db.from("categories").select("id, name").order("name"),
+    // stock is strictly per depot; a product the depot has never handled
+    // simply has no row, so a new depot shows no phantom low-stock items
+    fetchAllRows<{ product_id: number; pieces: number }>((r) => {
+      const q = db.rpc("fn_stock_snapshot", { p_depot: scope.depotId, p_date: asOf });
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    // average buy/sell are PER DEPOT — depot 2 may buy the same item at
+    // a different rate, so a company-wide average would mislead
+    fetchAllRows((r) => {
+      const q = db
         .from("v_product_prices")
         .select("product_id, avg_buy_paise, avg_sell_paise")
-        .eq("depot_id", scope.depotId),
-      getCompany(scope.depotId),
-    ]);
+        .eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    getCompany(scope.depotId),
+  ]);
 
   const stockBy: Record<number, number> = {};
   const stockedHere = new Set<number>();
-  for (const s of ((stock ?? []) as { product_id: number; pieces: number }[])) {
+  for (const s of stock) {
     stockBy[s.product_id] = s.pieces;
     stockedHere.add(s.product_id);
   }
@@ -97,7 +108,9 @@ export default async function ProductsPage() {
         reorderEnough: p.reorder_enough,
         reorderGood: p.reorder_good,
         isActive: p.is_active,
-        packings: (p.product_packings ?? []).map((x) => x.pieces_per_box).sort((a, b) => b - a),
+        packings: (p.product_packings ?? [])
+          .map((x: { pieces_per_box: number }) => x.pieces_per_box)
+          .sort((a: number, b: number) => b - a),
         stock: stockBy[p.id] ?? 0,
         // A product this depot has NEVER handled has no stock level here, so
         // it has no band either. Without this it reads as 0 pieces, which is

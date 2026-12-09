@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getScope } from "@/lib/scope";
 import SuppliersClient from "./SuppliersClient";
 
@@ -9,24 +10,38 @@ export default async function SuppliersPage() {
   const user = await requireUser();
   const scope = await getScope(user);
 
-  const [{ data: suppliers }, { data: fyRows }, { data: bal }] = await Promise.all([
+  // fetchAllRows — supplier lists and balances grow; one request truncates
+  // silently at 1000 rows
+  const [suppliers, fyRows, bal] = await Promise.all([
     // suppliers belong to exactly one depot — depot 2 must never see depot 1's
-    db.from("suppliers").select("*").eq("depot_id", scope.depotId).order("name"),
+    fetchAllRows((r) => {
+      const q = db.from("suppliers").select("*").eq("depot_id", scope.depotId).order("name");
+      return r ? q.range(r[0], r[1]) : q;
+    }),
     // bills / value / paid are FY-scoped
-    db
-      .from("v_supplier_fy")
-      .select("*")
-      .eq("depot_id", scope.depotId)
-      .eq("fy_start_year", scope.fy),
+    fetchAllRows((r) => {
+      const q = db
+        .from("v_supplier_fy")
+        .select("*")
+        .eq("depot_id", scope.depotId)
+        .eq("fy_start_year", scope.fy);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
     // payable is continuous — an unpaid bill does not vanish at year end
-    db.from("v_supplier_balance").select("*").eq("depot_id", scope.depotId),
+    fetchAllRows((r) => {
+      const q = db.from("v_supplier_balance").select("*").eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
   ]);
 
   const fyBy = Object.fromEntries((fyRows ?? []).map((r) => [r.supplier_id, r]));
   const balBy = Object.fromEntries((bal ?? []).map((b) => [b.supplier_id, b]));
 
   // average lead time stays continuous: one year of data is too thin to rank on
-  const { data: lead } = await db.from("v_supplier_leadtime").select("*");
+  const lead = await fetchAllRows((r) => {
+    const q = db.from("v_supplier_leadtime").select("*");
+    return r ? q.range(r[0], r[1]) : q;
+  });
   const leadBy = Object.fromEntries((lead ?? []).map((l) => [l.supplier_id, l]));
 
   return (

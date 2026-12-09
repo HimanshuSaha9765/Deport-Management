@@ -44,7 +44,12 @@ function Table({
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full text-[13px]" style={{ minWidth: min }}>
+      {/* min width applies only from md up — on phones these small summary
+          tables compress to the screen instead of scrolling sideways */}
+      <table
+        className="w-full text-[13px] md:min-w-[var(--tbl-min)]"
+        style={{ "--tbl-min": `${min ?? 0}px` } as React.CSSProperties}
+      >
         <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
           <tr>
             {head.map((h, i) => (

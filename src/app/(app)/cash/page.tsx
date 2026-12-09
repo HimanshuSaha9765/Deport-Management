@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { printHeaderEnabled } from "@/lib/company";
@@ -13,12 +14,20 @@ export default async function CashPage() {
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
 
-  const [{ data: book, error }, { data: summary }, { data: depot }, { data: cash }] =
-    await Promise.all([
-      db.rpc("fn_cash_book", {
-        p_depot: scope.depotId,
-        p_from: fy.start,
-        p_to: fy.end,
+  // fetchAllRows — the cash book grows without bound; one request truncates
+  // silently at 1000 movements and the newest rows lose their running balance
+  let loadError: string | null = null;
+  const [book, { data: summary }, { data: depot }, { data: cash }] = await Promise.all([
+      fetchAllRows((r) => {
+        const q = db.rpc("fn_cash_book", {
+          p_depot: scope.depotId,
+          p_from: fy.start,
+          p_to: fy.end,
+        });
+        return r ? q.range(r[0], r[1]) : q;
+      }).catch((e: unknown) => {
+        loadError = e instanceof Error ? e.message : "Could not load the cash book.";
+        return [];
       }),
       db.rpc("fn_cash_summary", {
         p_depot: scope.depotId,
@@ -33,11 +42,11 @@ export default async function CashPage() {
       db.from("depot_cash").select("opening_paise").eq("depot_id", scope.depotId).single(),
     ]);
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not load the cash book.</strong>
-        <div className="mt-1 font-mono text-[11px]">{error.message}</div>
+        <div className="mt-1 font-mono text-[11px]">{loadError}</div>
         <div className="mt-1 text-ink-muted">
           If this mentions a missing function, run migration 19 in Supabase.
         </div>

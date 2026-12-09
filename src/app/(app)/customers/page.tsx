@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { makeFY } from "@/lib/fy";
 import { getScope } from "@/lib/scope";
 import CustomersClient from "./CustomersClient";
@@ -11,16 +12,27 @@ export default async function CustomersPage() {
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
 
-  const [{ data: customers }, { data: balances }, { data: fyBills }, { data: settings }, { data: modes }] =
+  // fetchAllRows — customers, balances and the FY bill aggregate all grow;
+  // one request truncates silently at 1000 rows
+  const [customers, balances, fyBills, { data: settings }, { data: modes }] =
     await Promise.all([
-      db.from("customers").select("*").eq("depot_id", scope.depotId).order("name"),
-      db.from("customer_balances").select("*"),
-      db
-        .from("sales_bills")
-        .select("customer_id, gross_paise, return_paise, adjust_paise")
-        .eq("depot_id", scope.depotId)
-        .gte("bill_date", fy.start)
-        .lte("bill_date", fy.end),
+      fetchAllRows((r) => {
+        const q = db.from("customers").select("*").eq("depot_id", scope.depotId).order("name");
+        return r ? q.range(r[0], r[1]) : q;
+      }),
+      fetchAllRows((r) => {
+        const q = db.from("customer_balances").select("*");
+        return r ? q.range(r[0], r[1]) : q;
+      }),
+      fetchAllRows((r) => {
+        const q = db
+          .from("sales_bills")
+          .select("customer_id, gross_paise, return_paise, adjust_paise")
+          .eq("depot_id", scope.depotId)
+          .gte("bill_date", fy.start)
+          .lte("bill_date", fy.end);
+        return r ? q.range(r[0], r[1]) : q;
+      }),
       db.from("settings").select("default_credit_days").eq("id", true).single(),
       db.from("payment_modes").select("id, name"),
     ]);
@@ -35,13 +47,16 @@ export default async function CustomersPage() {
   }
 
   // payments that ARRIVED in this year, by payment date
-  const { data: paymentsFy } = await db
-    .from("payments")
-    .select("amount_paise")
-    .eq("depot_id", scope.depotId)
-    .gte("pay_date", fy.start)
-    .lte("pay_date", fy.end);
-  const totalPaymentsFy = (paymentsFy ?? []).reduce((s2, p) => s2 + p.amount_paise, 0);
+  const paymentsFy = await fetchAllRows<{ amount_paise: number }>((r) => {
+    const q = db
+      .from("payments")
+      .select("amount_paise")
+      .eq("depot_id", scope.depotId)
+      .gte("pay_date", fy.start)
+      .lte("pay_date", fy.end);
+    return r ? q.range(r[0], r[1]) : q;
+  });
+  const totalPaymentsFy = paymentsFy.reduce((s2, p) => s2 + p.amount_paise, 0);
 
   return (
     <CustomersClient

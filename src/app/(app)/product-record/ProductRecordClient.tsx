@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Printer, Search } from "lucide-react";
 import { Empty, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { KpiRow } from "@/components/DateRange";
@@ -227,7 +228,8 @@ export default function ProductRecordClient({
         {shown.length === 0 ? (
           <Empty title="Nothing matches" hint="Loosen the filters above." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[940px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
@@ -315,6 +317,53 @@ export default function ProductRecordClient({
               </tfoot>
             </table>
           </div>
+          <CardList>
+
+                {shown.map((r) => (
+                  <Card
+                    key={r.id}
+                    title={
+                      <Link href={`/products/${recordSlug(r.id, r.name, "")}`} className="font-medium text-brand hover:underline">
+                        {r.name}
+                      </Link>
+                    }
+                    subtitle={r.category}
+                    right={r.pieces}
+                    rightTone={r.pieces < 0 ? "text-neg" : ""}
+                    rightSub={
+                      r.band ? (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[11px] font-medium capitalize ${
+                            BAND_TONE[r.band] ?? ""
+                          }`}
+                        >
+                          {r.band}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-ink-subtle">no band set</span>
+                      )
+                    }
+                    lines={
+                      <>
+                        <span>avg buy {r.avgBuy ? formatPaise(r.avgBuy) : "—"}</span>
+                        <span>avg sell {r.avgSell ? formatPaise(r.avgSell) : "—"}</span>
+                        <span className="font-medium text-ink">value {formatPaise(r.value)}</span>
+                        {r.lastMove ? (
+                          <span>
+                            last move {r.lastMove}
+                            {r.idleDays !== null && r.idleDays >= 90 && r.pieces > 0 ? (
+                              <span className="text-warn"> · {r.idleDays}d idle</span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span>never moved</span>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+          </CardList>
+          </>
         )}
       </div>
 

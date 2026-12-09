@@ -13,6 +13,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import { deleteReturnAction } from "./actions";
@@ -184,7 +185,8 @@ export default function ReturnsClient({
           hint="When a customer sends goods back, record it here so stock and their due both correct themselves."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[760px] text-[13px]">
             <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
               <tr>
@@ -259,6 +261,38 @@ export default function ReturnsClient({
             </tfoot>
           </table>
         </div>
+        <CardList>
+
+            {shown.map((r) => (
+              <Card
+                key={r.id}
+                title={r.customer}
+                subtitle={`${r.returnDate} · against ${r.billNo || "—"} (${r.billDate})`}
+                right={formatPaise(r.total)}
+                rightTone="text-warn"
+                rightSub={`${r.lineCount} item${r.lineCount === 1 ? "" : "s"} · ${r.pieces} pcs`}
+                lines={
+                  <>
+                    {r.refund ? <span className="text-neg">refunded {formatPaise(r.refund)}</span> : null}
+                    {r.credit ? <span className="text-warn">on account {formatPaise(r.credit)}</span> : null}
+                  </>
+                }
+                actions={
+                  isAdmin && (
+                    <div className="ml-auto flex gap-1">
+                      <Link href={`/returns/new?edit=${r.id}`} className={btnGhostCls} title="Edit return">
+                        <Pencil size={14} />
+                      </Link>
+                      <button onClick={() => remove(r)} disabled={pending} className={btnGhostCls} title="Delete return">
+                        <Trash2 size={14} className="text-neg" />
+                      </button>
+                    </div>
+                  )
+                }
+              />
+            ))}
+        </CardList>
+        </>
       )}
 
       <p className="flex items-start gap-1.5 text-[11px] text-ink-subtle">

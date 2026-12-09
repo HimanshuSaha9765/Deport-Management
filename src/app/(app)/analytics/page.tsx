@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { makeFY } from "@/lib/fy";
@@ -26,6 +27,14 @@ export default async function AnalyticsPage({
   const d = { p_depot: scope.depotId };
   const w = { ...d, p_from: from, p_to: to };
 
+  // fetchAllRows — per-customer and per-product lists grow without bound;
+  // one request truncates silently at 1000 rows. The top-N lists are
+  // limited server-side and stay as they are.
+  let loadError: string | null = null;
+  const catchAll = (what: string) => (e: unknown) => {
+    loadError = e instanceof Error ? e.message : "Could not load analytics.";
+    return [] as Record<string, unknown>[];
+  };
   const [
     dormant,
     highestDue,
@@ -39,23 +48,42 @@ export default async function AnalyticsPage({
     mom,
     dead,
   ] = await Promise.all([
-    db.rpc("fn_dormant_customers", { ...d, p_days: dormantDays }),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_dormant_customers", { ...d, p_days: dormantDays });
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
     db.rpc("fn_highest_due", { ...d, p_limit: 25 }),
     db.rpc("fn_top_by_purchase", { ...w, p_limit: 10 }),
     db.rpc("fn_top_by_payment", { ...w, p_limit: 10 }),
-    db.rpc("fn_low_stock", d),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_low_stock", d);
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
     db.rpc("fn_top_products", { ...w, p_limit: 20 }),
-    db.rpc("fn_customer_score", d),
-    db.rpc("fn_product_margin_window", w),
-    db.rpc("fn_supplier_leadtime", w),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_customer_score", d);
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_product_margin_window", w);
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_supplier_leadtime", w);
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
     db.rpc("fn_month_on_month", w),
-    db.rpc("fn_dead_stock", { ...d, p_days: deadDays }),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_dead_stock", { ...d, p_days: deadDays });
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch(catchAll("analytics")),
   ]);
 
-  const firstError = [
-    dormant, highestDue, topPurchase, topPayment, lowStock,
-    topProducts, score, margin, lead, mom, dead,
-  ].find((r) => r.error)?.error;
+  const firstError = loadError
+    ? { message: loadError }
+    : [
+        highestDue, topPurchase, topPayment, topProducts, mom,
+      ].find((r) => r.error)?.error;
 
   if (firstError) {
     return (
@@ -76,17 +104,17 @@ export default async function AnalyticsPage({
       fyLabel={fy.label}
       dormantDays={dormantDays}
       deadDays={deadDays}
-      dormant={rows(dormant)}
+      dormant={dormant as Record<string, unknown>[]}
       highestDue={rows(highestDue)}
       topPurchase={rows(topPurchase)}
       topPayment={rows(topPayment)}
-      lowStock={rows(lowStock)}
+      lowStock={lowStock as Record<string, unknown>[]}
       topProducts={rows(topProducts)}
-      score={rows(score)}
-      margin={rows(margin)}
-      lead={rows(lead)}
+      score={score as Record<string, unknown>[]}
+      margin={margin as Record<string, unknown>[]}
+      lead={lead as Record<string, unknown>[]}
       mom={rows(mom)}
-      dead={rows(dead)}
+      dead={dead as Record<string, unknown>[]}
     />
   );
 }

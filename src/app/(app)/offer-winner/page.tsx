@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireAdmin } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
@@ -30,18 +31,27 @@ export default async function OfferWinnerPage({
   const startMonth = Number(from.slice(5, 7));
   const earliest = makeFY(startMonth < 4 ? startYear - 1 : startYear).start;
 
-  const { data, error } = await db.rpc("fn_offer_winners", {
-    p_depot: scope.depotId,
-    p_from: from,
-    p_to: to,
-    p_fy_start: earliest,
+  // fetchAllRows — winner rows grow with usage; one request truncates
+  // silently at 1000 rows
+  let loadError: string | null = null;
+  const data = await fetchAllRows((r) => {
+    const q = db.rpc("fn_offer_winners", {
+      p_depot: scope.depotId,
+      p_from: from,
+      p_to: to,
+      p_fy_start: earliest,
+    });
+    return r ? q.range(r[0], r[1]) : q;
+  }).catch((e: unknown) => {
+    loadError = e instanceof Error ? e.message : "Could not work out the winners.";
+    return [];
   });
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not work out the winners.</strong>
-        <div className="mt-1 font-mono text-[11px]">{error.message}</div>
+        <div className="mt-1 font-mono text-[11px]">{loadError}</div>
         <div className="mt-1 text-ink-muted">Run migrations 21 and 22 in Supabase.</div>
       </div>
     );

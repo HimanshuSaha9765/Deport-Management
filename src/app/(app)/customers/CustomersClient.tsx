@@ -16,6 +16,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { KpiRow } from "@/components/DateRange";
@@ -140,7 +141,7 @@ export default function CustomersClient({
         </label>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
         <table className="w-full min-w-[900px] text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -245,6 +246,76 @@ export default function CustomersClient({
         </table>
         {rows.length === 0 && <Empty text="No customers match." />}
       </div>
+      <CardList>
+
+            {rows.map((c) => (
+              <Card
+                key={c.id}
+                title={
+                  <>
+                    {c.name}
+                    {!c.isActive && <Pill tone="muted">inactive</Pill>}
+                    {c.advance > 0 && <Pill tone="brand">advance {formatPaise(c.advance)}</Pill>}
+                  </>
+                }
+                subtitle={c.phone ?? "—"}
+                right={formatPaise(c.outstanding)}
+                rightTone={c.outstanding > 0 ? "text-neg" : "text-ink-subtle"}
+                rightSub={`FY ${fyLabel}: ${formatPaise(c.purchasedFy)}`}
+                lines={
+                  <>
+                    {c.lastBillDate ? (
+                      <span>
+                        last bill {c.lastBillDate} · {formatPaise(c.lastBillAmount ?? 0)}
+                      </span>
+                    ) : (
+                      <span>no bills yet</span>
+                    )}
+                    {c.lastPayDate ? (
+                      <span>
+                        last paid {c.lastPayDate} · {formatPaise(c.lastPayAmount ?? 0)}
+                        {c.lastPayMode ? ` · ${c.lastPayMode}` : ""}
+                      </span>
+                    ) : (
+                      <span>no payments yet</span>
+                    )}
+                  </>
+                }
+                actions={
+                  <>
+                    <Link href={`/customers/${recordSlug(c.id, c.name)}`} className={btnGhostCls} title="Bills and outstanding">
+                      <Eye size={13} />
+                    </Link>
+                    {isAdmin && (
+                      <div className="ml-auto flex items-center gap-1.5">
+                        <button onClick={() => setEditing(c)} className={btnGhostCls} title="Edit">
+                          <Pencil size={13} />
+                        </button>
+                        <form action={run(setCustomerActiveAction)}>
+                          <input type="hidden" name="id" value={c.id} />
+                          <input type="hidden" name="active" value={String(!c.isActive)} />
+                          <button className={btnGhostCls} disabled={pending}>
+                            {c.isActive ? "Disable" : "Enable"}
+                          </button>
+                        </form>
+                        <form
+                          action={run(deleteCustomerAction)}
+                          onSubmit={(e) => {
+                            if (!confirm(`Delete "${c.name}" permanently?`)) e.preventDefault();
+                          }}
+                        >
+                          <input type="hidden" name="id" value={c.id} />
+                          <button className={btnDangerCls} disabled={pending}>
+                            <Trash2 size={13} />
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </>
+                }
+              />
+            ))}
+      </CardList>
 
       {editing && (
         <Modal

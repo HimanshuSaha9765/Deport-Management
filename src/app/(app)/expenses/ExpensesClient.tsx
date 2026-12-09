@@ -14,6 +14,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise, toPaise } from "@/lib/money";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import Pie, { PieLegend, Bars } from "@/components/Pie";
@@ -586,7 +587,8 @@ export default function ExpensesClient({
       {shown.length === 0 ? (
         <Empty title="No expenses" hint="Record one with the button above." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[760px] text-[13px]">
             <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
               <tr>
@@ -618,8 +620,9 @@ export default function ExpensesClient({
                     className={`tabular px-3 py-2 text-right ${
                       (r.balanceAfter ?? 0) < 0 ? "text-neg" : "text-ink-muted"
                     }`}
+                    title={r.balanceAfter === null ? "Paid by owner from own pocket — the till never had this money, so it does not appear here" : ""}
                   >
-                    {r.balanceAfter === null ? "—" : formatPaise(r.balanceAfter)}
+                    {r.balanceAfter === null ? "owner" : formatPaise(r.balanceAfter)}
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex justify-end gap-1">
@@ -661,6 +664,41 @@ export default function ExpensesClient({
             </tfoot>
           </table>
         </div>
+        <CardList>
+
+            {shown.map((r) => (
+              <Card
+                key={r.id}
+                title={
+                  <>
+                    {r.category}
+                    {r.paidBy === "owner" && <Pill tone="warn">Owner</Pill>}
+                  </>
+                }
+                subtitle={`${r.date}${r.note ? ` · ${r.note}` : ""}`}
+                right={formatPaise(r.amount)}
+                rightTone="text-neg"
+                rightSub={
+                  r.balanceAfter === null
+                    ? "paid by owner — no till movement"
+                    : `cash ${formatPaise(r.balanceAfter)}`
+                }
+                actions={
+                  isAdmin && (
+                    <div className="ml-auto flex gap-1">
+                      <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => remove(r)} disabled={pending} className={btnGhostCls} title="Delete">
+                        <Trash2 size={14} className="text-neg" />
+                      </button>
+                    </div>
+                  )
+                }
+              />
+            ))}
+        </CardList>
+        </>
       )}
 
       {/* ── printed expense register ────────────────────────────────── */}

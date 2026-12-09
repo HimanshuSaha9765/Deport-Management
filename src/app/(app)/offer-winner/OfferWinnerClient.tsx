@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Search, Trash2, Trophy } from "lucide-react";
 import { Empty, Field, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise, toPaise } from "@/lib/money";
 import { KpiRow } from "@/components/DateRange";
 import PrintHeader from "@/components/PrintHeader";
@@ -292,7 +293,8 @@ export default function OfferWinnerClient({
         {shown.length === 0 ? (
           <Empty title="Nobody bought in this window" hint="Widen the dates above." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[1040px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
@@ -368,6 +370,43 @@ export default function OfferWinnerClient({
               </tbody>
             </table>
           </div>
+          <CardList>
+
+                {shown.map((r) => {
+                  const tier = tierFor(r);
+                  const c = tier ? colourOf(tier.colour) : null;
+                  return (
+                    <Card
+                      key={r.id}
+                      title={r.name}
+                      subtitle={r.phone ?? ""}
+                      right={formatPaise(r.windowBilled)}
+                      rightSub={`remaining ${r.windowPending ? formatPaise(r.windowPending) : "—"}`}
+                      className={c ? c.row : ""}
+                      lines={
+                        <>
+                          {tier ? (
+                            <span
+                              className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                              style={{ background: c!.swatch }}
+                            >
+                              <Trophy size={11} /> {tier.label}
+                            </span>
+                          ) : (
+                            <span>no offer tier</span>
+                          )}
+                          <span>before: bought {formatPaise(r.beforeBilled)} · paid {formatPaise(r.beforePaid)}</span>
+                          <span>
+                            pending before {r.beforePending ? formatPaise(r.beforePending) : "—"} · paid in
+                            window {formatPaise(r.windowPaid)}
+                          </span>
+                        </>
+                      }
+                    />
+                  );
+                })}
+          </CardList>
+          </>
         )}
       </div>
 

@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
 import { makeFY } from "@/lib/fy";
+import { fetchAllRows } from "@/lib/fetchAll";
 import BillsClient from "./BillsClient";
 
 export const dynamic = "force-dynamic";
@@ -19,24 +20,36 @@ export default async function BillsPage({
   const sp = await searchParams;
   const allYears = sp.years === "all";
 
-  let q = db.from("v_sales_bill_list").select("*").eq("depot_id", scope.depotId);
-  if (!allYears) q = q.gte("bill_date", fy.start).lte("bill_date", fy.end);
+  // fetchAllRows: Supabase caps one request at 1000 rows and truncates
+  // silently — a growing year pages through. Load error keeps the banner.
+  let loadError: string | null = null;
+  const data = await fetchAllRows<any>((r) => {
+    let q = db.from("v_sales_bill_list").select("*").eq("depot_id", scope.depotId);
+    if (!allYears) q = q.gte("bill_date", fy.start).lte("bill_date", fy.end);
+    q = q.order("bill_date", { ascending: false });
+    return r ? q.range(r[0], r[1]) : q;
+  }).catch((e: unknown) => {
+    loadError = e instanceof Error ? e.message : "Could not load the bill list.";
+    return [] as any[];
+  });
 
-  const [{ data, error }, { data: depot }, { data: returns }] = await Promise.all([
-    q.order("bill_date", { ascending: false }),
+  const [{ data: depot }, returns] = await Promise.all([
     db
       .from("depots")
       .select("name, company_name, address")
       .eq("id", scope.depotId)
       .single(),
-    db.from("v_return_list").select("bill_id, total_paise").eq("depot_id", scope.depotId),
+    fetchAllRows((r) => {
+      const q = db.from("v_return_list").select("bill_id, total_paise").eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
   ]);
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not load the bill list.</strong>
-        <div className="mt-1 font-mono text-[11px]">{error.message}</div>
+        <div className="mt-1 font-mono text-[11px]">{loadError}</div>
       </div>
     );
   }
@@ -49,10 +62,10 @@ export default async function BillsPage({
     );
 
   // customer names, resolved once
-  const { data: custs } = await db
-    .from("customers")
-    .select("id, name")
-    .eq("depot_id", scope.depotId);
+  const custs = await fetchAllRows((r) => {
+    const q = db.from("customers").select("id, name").eq("depot_id", scope.depotId);
+    return r ? q.range(r[0], r[1]) : q;
+  });
   const nameOf = new Map((custs ?? []).map((c) => [c.id as number, c.name as string]));
 
   const rows = (data ?? []).map((b: Record<string, unknown>) => ({

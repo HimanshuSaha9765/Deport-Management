@@ -16,6 +16,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { KpiRow } from "@/components/DateRange";
@@ -123,7 +124,7 @@ export default function SuppliersClient({
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
         <table className="w-full min-w-[900px] text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -211,6 +212,52 @@ export default function SuppliersClient({
         </table>
         {rows.length === 0 && <Empty text="No suppliers yet." />}
       </div>
+      <CardList>
+
+            {rows.map((s) => (
+              <Card
+                key={s.id}
+                title={
+                  <>
+                    {s.name}
+                    {s.kind === "own" && <Pill tone="brand">own factory</Pill>}
+                    {!s.isActive && <Pill tone="muted">inactive</Pill>}
+                  </>
+                }
+                subtitle={s.phone ?? "—"}
+                right={formatPaise(s.payable)}
+                rightTone={s.payable > 0 ? "text-neg" : "text-ink-subtle"}
+                rightSub={`FY: ${s.bills} bill${s.bills === 1 ? "" : "s"} · ${formatPaise(s.totalValue)}`}
+                lines={
+                  <>
+                    <span>paid FY {formatPaise(s.paid)}</span>
+                    <span>{s.avgLeadDays !== null ? `avg arrival ${s.avgLeadDays} days` : "no arrivals yet"}</span>
+                  </>
+                }
+                actions={
+                  <>
+                    <Link href={`/suppliers/${recordSlug(s.id, s.name)}`} className={btnGhostCls} title="View bills">
+                      <Eye size={13} />
+                    </Link>
+                    {isAdmin && (
+                      <div className="ml-auto flex items-center gap-1.5">
+                        <button onClick={() => setEditing(s)} className={btnGhostCls} title="Edit">
+                          <Pencil size={13} />
+                        </button>
+                        <form action={run(setSupplierActiveAction)}>
+                          <input type="hidden" name="id" value={s.id} />
+                          <input type="hidden" name="active" value={String(!s.isActive)} />
+                          <button className={btnGhostCls} disabled={pending}>
+                            {s.isActive ? "Disable" : "Enable"}
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                  </>
+                }
+              />
+            ))}
+      </CardList>
 
       {editing && (
         <Modal

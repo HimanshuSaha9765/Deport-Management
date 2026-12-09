@@ -13,6 +13,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise, toPaise } from "@/lib/money";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
 import { setOpeningCashAction } from "../expenses/actions";
@@ -218,7 +219,8 @@ export default function CashClient({
         {shown.length === 0 ? (
           <Empty title="Nothing yet" hint="Receipts and expenses will appear here." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[760px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
@@ -261,6 +263,39 @@ export default function CashClient({
               </tbody>
             </table>
           </div>
+          <CardList>
+
+            {shown.map((r, i) =>
+              r.kind === "opening" ? (
+                <div key="opening" className="rounded-lg border border-border bg-bg/60 p-3 text-[12px] text-ink-muted">
+                  Balance brought forward ·{" "}
+                  <span className="tabular font-medium">{formatPaise(r.running)}</span>
+                </div>
+              ) : (
+                <Card
+                  key={`${r.kind}-${r.refId}-${i}`}
+                  title={r.party || "—"}
+                  subtitle={r.detail}
+                  right={
+                    r.inPaise
+                      ? `+ ${formatPaise(r.inPaise)}`
+                      : r.outPaise
+                        ? `− ${formatPaise(r.outPaise)}`
+                        : ""
+                  }
+                  rightTone={r.inPaise ? "text-pos" : r.outPaise ? "text-neg" : ""}
+                  rightSub={`bal ${formatPaise(r.running)}`}
+                  lines={
+                    <>
+                      {r.mode ? <span className="capitalize">{r.mode}</span> : null}
+                      <span className="capitalize">{r.kind}</span>
+                    </>
+                  }
+                />
+              ),
+            )}
+          </CardList>
+          </>
         )}
       </div>
 

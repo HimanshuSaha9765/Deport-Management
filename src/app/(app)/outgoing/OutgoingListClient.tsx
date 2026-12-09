@@ -12,6 +12,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -224,7 +225,8 @@ export default function OutgoingListClient({
       {shown.length === 0 ? (
         <Empty title="No bills" hint="Create one with New outgoing, or change the filter." />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[1100px] text-[13px]">
             <thead>
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -344,6 +346,74 @@ export default function OutgoingListClient({
             </tfoot>
           </table>
         </div>
+        <CardList>
+
+            {shown.map((b) => (
+              <Card
+                key={b.id}
+                title={
+                  <>
+                    Bill {b.billNo}
+                    {b.status === "cleared" ? (
+                      <span className="ml-2 rounded bg-pos-soft px-1.5 py-0.5 text-[11px] font-medium text-pos">
+                        cleared in {b.daysToClear}d
+                      </span>
+                    ) : b.status === "overdue" ? (
+                      <span className="ml-2 rounded bg-neg-soft px-1.5 py-0.5 text-[11px] font-medium text-neg">
+                        overdue · {b.ageDays}d old
+                      </span>
+                    ) : (
+                      <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-medium text-warn">
+                        due {b.dueOn}
+                      </span>
+                    )}
+                  </>
+                }
+                subtitle={`${b.billDate} · ${b.customer}`}
+                right={formatPaise(b.gross)}
+                rightSub={b.due > 0 ? `due ${formatPaise(b.due)}` : "settled"}
+                lines={
+                  <>
+                    <span>
+                      {b.products} product{b.products === 1 ? "" : "s"}
+                    </span>
+                    <span>{b.cartons || "—"} cartons</span>
+                    {b.returned ? <span>returned {formatPaise(b.returned)}</span> : null}
+                  </>
+                }
+                actions={
+                  <>
+                    <input
+                      type="checkbox"
+                      checked={picked.has(b.id)}
+                      onChange={() => toggle(b.id)}
+                      className="h-3.5 w-3.5"
+                      aria-label={`Select bill ${b.billNo}`}
+                    />
+                    <div className="ml-auto flex gap-1.5">
+                      <Link href={`/outgoing/print?ids=${b.id}`} target="_blank" className={btnGhostCls} title="Print this bill">
+                        <Printer size={13} />
+                      </Link>
+                      <Link href={`/outgoing/${recordSlug(b.id, b.customer, b.billDate)}`} className={btnGhostCls} title="View & print">
+                        <Eye size={13} />
+                      </Link>
+                      {isAdmin && (
+                        <>
+                          <Link href={`/outgoing/new?edit=${b.id}`} className={btnGhostCls}>
+                            <Pencil size={13} />
+                          </Link>
+                          <button onClick={() => remove(b)} disabled={pending} className={btnGhostCls}>
+                            <Trash2 size={13} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>
+                }
+              />
+            ))}
+        </CardList>
+        </>
       )}
     </div>
   );

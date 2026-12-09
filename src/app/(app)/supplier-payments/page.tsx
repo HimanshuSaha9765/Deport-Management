@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
@@ -12,16 +13,24 @@ export default async function SupplierPaymentsPage() {
   const scope = await getScope(user);
   const fy = makeFY(scope.fy);
 
-  const [{ data, error }, { data: sups }, { data: modes }, { data: running }, { data: depot }] =
-    await Promise.all([
-      db
+  // fetchAllRows — the payment list and the running map grow without bound;
+  // one request truncates silently at 1000 rows
+  let loadError: string | null = null;
+  const [data, { data: sups }, { data: modes }, running, { data: depot }] = await Promise.all([
+    fetchAllRows((r) => {
+      const q = db
         .from("v_supplier_payment_list")
         .select("*")
         .eq("depot_id", scope.depotId)
         .gte("pay_date", fy.start)
         .lte("pay_date", fy.end)
         .order("pay_date", { ascending: true })
-        .order("id", { ascending: true }),
+        .order("id", { ascending: true });
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch((e: unknown) => {
+      loadError = e instanceof Error ? e.message : "Could not load supplier payments.";
+      return [];
+    }),
       // only outsiders: you never pay your own factory
       db
         .from("suppliers")
@@ -31,15 +40,18 @@ export default async function SupplierPaymentsPage() {
         .neq("kind", "own")
         .order("name"),
       db.from("payment_modes").select("id, name, kind").eq("is_active", true).order("name"),
-      db.rpc("fn_supplier_running", { p_depot: scope.depotId }),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_supplier_running", { p_depot: scope.depotId });
+      return r ? q.range(r[0], r[1]) : q;
+    }),
       db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
     ]);
 
-  if (error) {
+  if (loadError) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
         <strong>Could not load supplier payments.</strong>
-        <div className="mt-1 font-mono text-[11px]">{error.message}</div>
+        <div className="mt-1 font-mono text-[11px]">{loadError}</div>
         <div className="mt-1 text-ink-muted">Run migrations 21 and 22 in Supabase.</div>
       </div>
     );

@@ -14,6 +14,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import SearchableSelect from "@/components/SearchableSelect";
 import { formatPaise } from "@/lib/money";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -518,7 +519,8 @@ export default function DamageClient({
               hint="Record one when the wrong item went out and the stock no longer matches the shelf."
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+            <>
+            <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
               <table className="w-full min-w-[760px] text-[13px]">
                 <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                   <tr>
@@ -599,6 +601,69 @@ export default function DamageClient({
                 </tbody>
               </table>
             </div>
+            <CardList>
+
+                  {corrections.map((c) => (
+                    <Card
+                      key={c.id}
+                      title={
+                        <>
+                          {c.product}
+                          <span
+                            className={`ml-2 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                              c.pieces > 0 ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"
+                            }`}
+                          >
+                            {c.pieces > 0 ? "in" : "out"} {Math.abs(c.pieces)}
+                          </span>
+                        </>
+                      }
+                      subtitle={`${c.date}${c.category ? ` · ${c.category}` : ""}`}
+                      lines={<span>{c.note || "—"}</span>}
+                      actions={
+                        isAdmin && (
+                          <div className="ml-auto flex gap-1">
+                            <button
+                              onClick={() => {
+                                setCEdit(c.id);
+                                setCDate(c.date);
+                                setCCat(c.category);
+                                setCProduct(c.productId);
+                                setCDir(c.pieces > 0 ? "in" : "out");
+                                setCPieces(String(Math.abs(c.pieces)));
+                                setCNote(c.note);
+                                setCOpen(true);
+                              }}
+                              className={btnGhostCls}
+                              title="Edit"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    "Remove this correction? Stock goes back to what it was.",
+                                  )
+                                )
+                                  start(async () => {
+                                    const res = await deleteCorrectionAction(c.id);
+                                    setResult(res);
+                                    if (res.ok) router.refresh();
+                                  });
+                              }}
+                              className={btnGhostCls}
+                              title="Delete"
+                            >
+                              <Trash2 size={14} className="text-neg" />
+                            </button>
+                          </div>
+                        )
+                      }
+                    />
+                  ))}
+            </CardList>
+            </>
           )}
         </div>
       )}
@@ -650,7 +715,8 @@ export default function DamageClient({
           hint="Record breakages and shortages here so stock on screen matches stock in the godown."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
           <table className="w-full min-w-[720px] text-[13px]">
             <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
               <tr>
@@ -712,6 +778,33 @@ export default function DamageClient({
             </tfoot>
           </table>
         </div>
+        <CardList>
+
+            {shown.map((r) => (
+              <Card
+                key={r.id}
+                title={r.product}
+                subtitle={`${r.entryDate} · ${r.reason}`}
+                right={formatPaise(r.value)}
+                rightTone="text-neg"
+                rightSub={`${r.pieces} pcs`}
+                lines={r.note ? <span>{r.note}</span> : null}
+                actions={
+                  isAdmin && (
+                    <div className="ml-auto flex gap-1">
+                      <button onClick={() => edit(r)} className={btnGhostCls} title="Edit">
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => remove(r)} disabled={pending} className={btnGhostCls} title="Delete">
+                        <Trash2 size={14} className="text-neg" />
+                      </button>
+                    </div>
+                  )
+                }
+              />
+            ))}
+        </CardList>
+        </>
       )}
 
       </div>

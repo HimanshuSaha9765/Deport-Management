@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, PageHeader, Pill, btnCls, btnGhostCls, inputCls, Empty } from "@/components/ui";
+import { CardList, Card as MCard } from "@/components/MobileCards";
 import { KpiRow } from "@/components/DateRange";
 import { formatPaise } from "@/lib/money";
 import { loadProfitRowsAction, type ProfitRow } from "./actions";
@@ -340,6 +341,31 @@ export default function ProfitClient({
           </tbody>
         </table>
       </div>
+
+      <CardList>
+        {rows.map((r) => (
+          <MCard
+            key={r.id}
+            title={
+              <>
+                {r.name}
+                {tab === "products" && r.extra ? <Pill tone="muted">{r.extra}</Pill> : null}
+              </>
+            }
+            right={formatPaise(r.margin)}
+            rightTone={r.margin < 0 ? "text-neg" : "text-pos"}
+            rightSub={r.pct === "—" ? undefined : `${r.pct}%`}
+            lines={
+              <>
+                <span>sales {formatPaise(r.gross)}</span>
+                <span>returns {r.returns ? "− " + formatPaise(r.returns) : "—"}</span>
+                <span>cost {formatPaise(r.cogs)}</span>
+              </>
+            }
+          />
+        ))}
+        {rows.length === 0 && !pending && <div className="p-3 text-[13px] text-ink-subtle">Nothing matches.</div>}
+      </CardList>
 
       {hasMore && (
         <button onClick={loadMore} className={btnGhostCls} disabled={pending}>

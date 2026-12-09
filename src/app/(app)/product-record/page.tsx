@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { requireUser } from "@/lib/auth";
 import { getScope } from "@/lib/scope";
 import { getCompany } from "@/lib/company";
@@ -18,19 +19,32 @@ export default async function ProductRecordPage() {
   // scope.fy is just the start YEAR; makeFY turns it into start/end/label
   const fy = makeFY(scope.fy);
 
-  const [{ data: prods }, { data: bands }, { data: prices }, { data: lastMove }, { data: depot }] =
-    await Promise.all([
-      db
+  // fetchAllRows — products, stock bands, prices and last-movement rows all
+  // grow; one request truncates silently at 1000 rows
+  const [prods, bands, prices, lastMove, { data: depot }] = await Promise.all([
+    fetchAllRows((r) => {
+      const q = db
         .from("products")
         .select(
           "id, code, name, size, thickness, special_feature, finish, colour, material, is_active, categories(name)",
         )
-        .order("name"),
-      db.from("v_stock_band").select("*").eq("depot_id", scope.depotId),
-      db.from("v_product_prices").select("*").eq("depot_id", scope.depotId),
-      db.from("v_product_last_movement").select("*").eq("depot_id", scope.depotId),
-      db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
-    ]);
+        .order("name");
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    fetchAllRows((r) => {
+      const q = db.from("v_stock_band").select("*").eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    fetchAllRows((r) => {
+      const q = db.from("v_product_prices").select("*").eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    fetchAllRows((r) => {
+      const q = db.from("v_product_last_movement").select("*").eq("depot_id", scope.depotId);
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    db.from("depots").select("name, company_name, address").eq("id", scope.depotId).single(),
+  ]);
 
   const hide = (v: unknown) => {
     const s = String(v ?? "").trim();

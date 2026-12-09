@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Printer, Search } from "lucide-react";
 import { Empty, PageHeader, btnGhostCls, inputCls } from "@/components/ui";
+import { CardList, Card } from "@/components/MobileCards";
 import { formatPaise } from "@/lib/money";
 import { recordSlug } from "@/lib/slug";
 import { DateRange, KpiRow, inRange } from "@/components/DateRange";
@@ -193,7 +194,8 @@ export default function BillsClient({
         {shown.length === 0 ? (
           <Empty title="No bills match" hint="Loosen the filters above." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <>
+          <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
             <table className="w-full min-w-[1080px] text-[13px]">
               <thead className="bg-surface-2 text-left text-[12px] text-ink-muted">
                 <tr>
@@ -282,6 +284,46 @@ export default function BillsClient({
               </tfoot>
             </table>
           </div>
+          <CardList>
+
+            {shown.map((r) => (
+              <Card
+                key={r.id}
+                title={
+                  <Link href={`/outgoing/${recordSlug(r.id, r.customer, r.billDate)}`} className="font-medium text-brand hover:underline">
+                    {r.billNo || r.id}
+                  </Link>
+                }
+                subtitle={`${r.billDate} · ${r.customer}`}
+                right={r.due ? formatPaise(r.due) : "—"}
+                rightTone={r.due > 0 ? "text-neg" : "text-ink-subtle"}
+                rightSub={
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                      r.status === "cleared"
+                        ? "bg-pos-soft text-pos"
+                        : r.status === "overdue"
+                          ? "bg-neg-soft text-neg"
+                          : "bg-warn-soft text-warn"
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                }
+                lines={
+                  <>
+                    <span>gross {formatPaise(r.gross)}</span>
+                    <span className="text-pos">paid {r.paid ? formatPaise(r.paid) : "—"}</span>
+                    {r.returned ? <span className="text-warn">returned {formatPaise(r.returned)}</span> : null}
+                    {r.adjusted ? <span className="text-warn">adjusted {formatPaise(r.adjusted)}</span> : null}
+                    {r.status !== "cleared" ? <span>{r.ageDays}d old</span> : null}
+                    {r.settledOn ? <span>cleared {r.settledOn}</span> : null}
+                  </>
+                }
+              />
+            ))}
+          </CardList>
+          </>
         )}
       </div>
 

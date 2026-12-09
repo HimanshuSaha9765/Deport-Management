@@ -53,12 +53,18 @@ export default function PaymentForm({
   const [result, setResult] = useState<ActionResult | null>(null);
 
   const today = todayIST();
-  const [customerId, setCustomerId] = useState(String(existing?.customerId ?? ""));
+  const [customerId, setCustomerId] = useState(
+    String(existing?.customerId ?? ""),
+  );
   const [payDate, setPayDate] = useState(existing?.payDate ?? today);
-  const [modeId, setModeId] = useState(String(existing?.modeId ?? modes[0]?.id ?? ""));
+  const [modeId, setModeId] = useState(
+    String(existing?.modeId ?? modes[0]?.id ?? ""),
+  );
   const [amount, setAmount] = useState(existing?.amount ?? "");
   const [roundoff, setRoundoff] = useState(existing?.roundoff ?? "");
-  const [strategy, setStrategy] = useState<"fifo" | "specific">(existing?.strategy ?? "fifo");
+  const [strategy, setStrategy] = useState<"fifo" | "specific">(
+    existing?.strategy ?? "fifo",
+  );
   const [picked, setPicked] = useState<number[]>(existing?.billIds ?? []);
   const [note, setNote] = useState(existing?.note ?? "");
   const [bills, setBills] = useState<OpenBill[]>([]);
@@ -102,11 +108,17 @@ export default function PaymentForm({
   //                           cash, so money in hand does not move for it.
   const tip = Math.max(roundoffPaise, 0);
   const writeOff = Math.max(-roundoffPaise, 0);
-  const settleTotal = amountPaise + writeOff;
-  const cashMovement = amountPaise + tip;
   const totalDue = bills.reduce((s, b) => s + b.due, 0);
+  // forgiveness can only settle dues that exist — the server caps it the
+  // same way, so the preview and the advance estimate must cap it here too
+  const appliedWriteOff = Math.min(writeOff, totalDue);
+  const settleTotal = amountPaise + appliedWriteOff;
+  const cashMovement = amountPaise + tip;
   const overLimit = Math.abs(roundoffPaise) > roundoffLimit;
   const advance = Math.max(0, settleTotal - totalDue);
+  // a write-off settles a bill; with no open bill there is nothing to
+  // forgive and the server would refuse the save — say so before it tries
+  const writeOffWithoutBills = writeOff > 0 && totalDue === 0;
 
   /** Preview of which bills this payment lands on, in the real order. */
   const preview = useMemo(() => {
@@ -115,7 +127,11 @@ export default function PaymentForm({
         ? [
             ...picked
               .map((id) => bills.find((b) => b.bill_id === id))
-              .filter(Boolean as unknown as (b: OpenBill | undefined) => b is OpenBill),
+              .filter(
+                Boolean as unknown as (
+                  b: OpenBill | undefined,
+                ) => b is OpenBill,
+              ),
             ...bills.filter((b) => !picked.includes(b.bill_id)),
           ]
         : bills;
@@ -131,6 +147,13 @@ export default function PaymentForm({
   const touched = preview.filter((p) => p.take > 0);
 
   function save() {
+    if (writeOffWithoutBills) {
+      alert(
+        "The write-off has nothing to settle — this customer has no unpaid bill.\n" +
+          "A compromise can only be entered against a bill that is still owed.",
+      );
+      return;
+    }
     if (overLimit) {
       const ok = confirm(
         `Round-off ${formatPaise(roundoffPaise)} is beyond the limit of ${formatPaise(
@@ -169,7 +192,9 @@ export default function PaymentForm({
   }
 
   const togglePick = (id: number) =>
-    setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setPicked((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
 
   return (
     <div className="space-y-4">
@@ -181,7 +206,10 @@ export default function PaymentForm({
             : `${depotName} · money received`
         }
       >
-        <button onClick={() => router.push("/payments")} className={btnGhostCls}>
+        <button
+          onClick={() => router.push("/payments")}
+          className={btnGhostCls}
+        >
           Cancel
         </button>
         <button
@@ -211,8 +239,12 @@ export default function PaymentForm({
                 value: String(c.id),
                 label:
                   c.name +
-                  (c.outstanding > 0 ? ` · owes ${formatPaise(c.outstanding)}` : "") +
-                  (c.advance > 0 ? ` · ${formatPaise(c.advance)} in credit` : ""),
+                  (c.outstanding > 0
+                    ? ` · owes ${formatPaise(c.outstanding)}`
+                    : "") +
+                  (c.advance > 0
+                    ? ` · ${formatPaise(c.advance)} in credit`
+                    : ""),
               })),
             ]}
           />
@@ -226,7 +258,11 @@ export default function PaymentForm({
           />
         </Field>
         <Field label="Mode *">
-          <select value={modeId} onChange={(e) => setModeId(e.target.value)} className={inputCls}>
+          <select
+            value={modeId}
+            onChange={(e) => setModeId(e.target.value)}
+            className={inputCls}
+          >
             {modes.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -255,15 +291,27 @@ export default function PaymentForm({
           />
         </Field>
         <Field label="Note">
-          <input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={inputCls}
+          />
         </Field>
       </div>
 
       {customerId && (
         <div className="grid gap-3 sm:grid-cols-4">
           {[
-            { label: "Outstanding now", value: formatPaise(totalDue), tone: "text-neg" },
-            { label: "Settling", value: formatPaise(settleTotal), tone: "text-pos" },
+            {
+              label: "Outstanding now",
+              value: formatPaise(totalDue),
+              tone: "text-neg",
+            },
+            {
+              label: "Settling",
+              value: formatPaise(settleTotal),
+              tone: "text-pos",
+            },
             {
               label: "Money in hand +",
               value: formatPaise(cashMovement),
@@ -275,9 +323,16 @@ export default function PaymentForm({
               tone: advance > 0 ? "text-warn" : "text-ink-subtle",
             },
           ].map((c) => (
-            <div key={c.label} className="rounded-lg border border-border bg-surface p-3">
-              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">{c.label}</div>
-              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>{c.value}</div>
+            <div
+              key={c.label}
+              className="rounded-lg border border-border bg-surface p-3"
+            >
+              <div className="text-[11px] uppercase tracking-wide text-ink-subtle">
+                {c.label}
+              </div>
+              <div className={`tabular mt-1 text-lg font-medium ${c.tone}`}>
+                {c.value}
+              </div>
             </div>
           ))}
         </div>
@@ -287,16 +342,22 @@ export default function PaymentForm({
         <div className="rounded-lg border border-border bg-surface px-3 py-2 text-[12px] text-ink-muted">
           {tip > 0 ? (
             <>
-              <strong>{formatPaise(tip)}</strong> is a tip on top. Bills settle on{" "}
-              <strong>{formatPaise(amountPaise)}</strong>, and money in hand rises by{" "}
-              <strong>{formatPaise(cashMovement)}</strong>.
+              <strong>{formatPaise(tip)}</strong> is a tip on top. Bills settle
+              on <strong>{formatPaise(amountPaise)}</strong>, and money in hand
+              rises by <strong>{formatPaise(cashMovement)}</strong>.
+            </>
+          ) : writeOffWithoutBills ? (
+            <>
+              <strong>{formatPaise(writeOff)}</strong> is forgiven, but this
+              customer has no unpaid bill — a write-off needs one to settle
+              against, so this cannot be saved.
             </>
           ) : (
             <>
-              <strong>{formatPaise(writeOff)}</strong> is forgiven, so{" "}
-              <strong>{formatPaise(settleTotal)}</strong> of bills clears. Money in hand rises
-              by <strong>{formatPaise(amountPaise)}</strong> only — the write-off is a loss, not
-              cash taken out.
+              <strong>{formatPaise(appliedWriteOff)}</strong> is forgiven, so{" "}
+              <strong>{formatPaise(settleTotal)}</strong> of bills clears. Money
+              in hand rises by <strong>{formatPaise(amountPaise)}</strong> only
+              — the write-off is a loss, not cash taken out.
             </>
           )}
         </div>
@@ -305,13 +366,16 @@ export default function PaymentForm({
       {overLimit && (
         <div className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-[12px] text-ink-muted">
           <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" />
-          Round-off {formatPaise(roundoffPaise)} is beyond the {formatPaise(roundoffLimit)} limit
-          set in Settings. You will be asked to confirm before it saves.
+          Round-off {formatPaise(roundoffPaise)} is beyond the{" "}
+          {formatPaise(roundoffLimit)} limit set in Settings. You will be asked
+          to confirm before it saves.
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-ink-subtle">Apply to</span>
+        <span className="text-[11px] uppercase tracking-wide text-ink-subtle">
+          Apply to
+        </span>
         {(["fifo", "specific"] as const).map((s) => (
           <button
             key={s}
@@ -327,7 +391,8 @@ export default function PaymentForm({
         ))}
         {strategy === "specific" && (
           <span className="text-[11px] text-ink-subtle">
-            Tick the bills to clear. Anything left over flows onto the oldest remaining bills.
+            Tick the bills to clear. Anything left over flows onto the oldest
+            remaining bills.
           </span>
         )}
       </div>
@@ -342,22 +407,33 @@ export default function PaymentForm({
                 <th className="px-3 py-2 font-medium">Bill no.</th>
                 <th className="px-3 py-2 font-medium">Due on</th>
                 <th className="px-3 py-2 text-right font-medium">Bill</th>
-                <th className="px-3 py-2 text-right font-medium">Outstanding</th>
-                <th className="px-3 py-2 text-right font-medium">This payment</th>
+                <th className="px-3 py-2 text-right font-medium">
+                  Outstanding
+                </th>
+                <th className="px-3 py-2 text-right font-medium">
+                  This payment
+                </th>
                 <th className="px-3 py-2 text-right font-medium">Left after</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-3 py-4 text-center text-ink-subtle">
+                  <td
+                    colSpan={8}
+                    className="px-3 py-4 text-center text-ink-subtle"
+                  >
                     Loading bills…
                   </td>
                 </tr>
               ) : preview.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-3 py-4 text-center text-ink-subtle">
-                    Nothing outstanding. The whole amount will be held as an advance.
+                  <td
+                    colSpan={8}
+                    className="px-3 py-4 text-center text-ink-subtle"
+                  >
+                    Nothing outstanding. The whole amount will be held as an
+                    advance.
                   </td>
                 </tr>
               ) : (
@@ -380,11 +456,15 @@ export default function PaymentForm({
                     )}
                     <td className="tabular px-3 py-2">{bill.bill_date}</td>
                     <td className="px-3 py-2 font-medium">{bill.bill_no}</td>
-                    <td className={`tabular px-3 py-2 ${bill.overdue ? "text-neg" : "text-ink-muted"}`}>
+                    <td
+                      className={`tabular px-3 py-2 ${bill.overdue ? "text-neg" : "text-ink-muted"}`}
+                    >
                       {bill.due_on}
                       {bill.overdue && " · overdue"}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{formatPaise(bill.gross)}</td>
+                    <td className="tabular px-3 py-2 text-right">
+                      {formatPaise(bill.gross)}
+                    </td>
                     <td className="tabular px-3 py-2 text-right text-neg">
                       {formatPaise(bill.due)}
                     </td>
@@ -409,7 +489,8 @@ export default function PaymentForm({
                     colSpan={strategy === "specific" ? 6 : 5}
                     className="px-3 py-2 text-right text-[12px] text-ink-muted"
                   >
-                    {touched.length} bill{touched.length === 1 ? "" : "s"} touched
+                    {touched.length} bill{touched.length === 1 ? "" : "s"}{" "}
+                    touched
                     {touched.filter((t) => t.after === 0).length > 0 &&
                       ` · ${touched.filter((t) => t.after === 0).length} cleared`}
                   </td>

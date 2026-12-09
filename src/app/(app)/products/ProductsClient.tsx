@@ -17,6 +17,7 @@ import {
   inputCls,
   type ActionResult,
 } from "@/components/ui";
+import { CardList, Card as MCard } from "@/components/MobileCards";
 import PrintHeader, { type Company } from "@/components/PrintHeader";
 import { buildProductName } from "@/lib/product-name";
 import { formatPaise, formatQty } from "@/lib/money";
@@ -244,7 +245,7 @@ export default function ProductsClient({
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="hidden overflow-x-auto rounded-lg border border-border bg-surface md:block">
         <table className="w-full min-w-[860px] text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-ink-subtle">
@@ -342,6 +343,83 @@ export default function ProductsClient({
         </table>
         {rows.length === 0 && <Empty text="No products match." />}
       </div>
+      <CardList>
+
+            {rows.length === 0 ? (
+              <Empty text="No products match." />
+            ) : (
+              <>
+                {rows.map((p) => {
+                  const band = p.band;
+                  return (
+                    <MCard
+                      key={p.id}
+                      title={
+                        <>
+                          {buildProductName(toAttrs(p))}
+                          {!p.isActive && <Pill tone="muted">inactive</Pill>}
+                        </>
+                      }
+                      subtitle={catName[p.categoryId]}
+                      right={p.stockedHere ? formatQty(p.stock) : "—"}
+                      rightSub={
+                        !p.stockedHere ? (
+                          "not stocked here"
+                        ) : band ? (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${BAND_STYLE[band].className}`}
+                          >
+                            {BAND_STYLE[band].label}
+                          </span>
+                        ) : null
+                      }
+                      lines={
+                        <>
+                          <span>
+                            {p.packings.length ? p.packings.map((n: number) => `${n}/box`).join(", ") : "—"}
+                          </span>
+                          <span>avg buy {p.avgBuy ? formatPaise(p.avgBuy) : "—"}</span>
+                          <span>avg sell {p.avgSell ? formatPaise(p.avgSell) : "—"}</span>
+                        </>
+                      }
+                      actions={
+                        <>
+                          <Link href={`/products/${recordSlug(p.id, p.name)}`} className={btnGhostCls} title="Movement record for this year">
+                            <Eye size={13} />
+                          </Link>
+                          {isAdmin && (
+                            <div className="ml-auto flex items-center gap-1.5">
+                              <button onClick={() => setEditing(p)} className={btnGhostCls} title="Edit">
+                                <Pencil size={13} />
+                              </button>
+                              <form action={run(setProductActiveAction)}>
+                                <input type="hidden" name="id" value={p.id} />
+                                <input type="hidden" name="active" value={String(!p.isActive)} />
+                                <button className={btnGhostCls} disabled={pending}>
+                                  {p.isActive ? "Disable" : "Enable"}
+                                </button>
+                              </form>
+                              <form
+                                action={run(deleteProductAction)}
+                                onSubmit={(e) => {
+                                  if (!confirm("Delete this product permanently?")) e.preventDefault();
+                                }}
+                              >
+                                <input type="hidden" name="id" value={p.id} />
+                                <button className={btnDangerCls} disabled={pending} title="Delete">
+                                  <Trash2 size={13} />
+                                </button>
+                              </form>
+                            </div>
+                          )}
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </>
+            )}
+      </CardList>
 
       {editing && (
         <ProductForm

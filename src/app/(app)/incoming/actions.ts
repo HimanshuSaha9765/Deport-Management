@@ -196,19 +196,6 @@ export async function deletePurchaseBillAction(fd: FormData): Promise<ActionResu
   }
 }
 
-/** Current stock of one product at the active depot — for the live hint. */
-export async function getStockAction(productId: number): Promise<number> {
-  const user = await assertUser();
-  const scope = await getScope(user);
-  const { data } = await db
-    .from("product_stock")
-    .select("pieces")
-    .eq("product_id", productId)
-    .eq("depot_id", scope.depotId)
-    .maybeSingle();
-  return data?.pieces ?? 0;
-}
-
 /**
  * Stock for every product AS IT STOOD on a given date, for the active depot.
  *

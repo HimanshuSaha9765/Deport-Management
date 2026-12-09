@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getScope } from "@/lib/scope";
 import NotificationsClient from "./NotificationsClient";
 
@@ -18,8 +19,17 @@ export default async function NotificationsPage() {
   // so it is cleared here, on a page nobody loads in a hot loop
   await db.rpc("fn_prune_snoozes");
 
+  // fetchAllRows — the alert list grows with usage; one request truncates
+  // silently at 1000 rows
+  let loadError: string | null = null;
   const [alerts, reminders, snoozed] = await Promise.all([
-    db.rpc("fn_notifications", { p_user: user.id, p_depot: scope.depotId }),
+    fetchAllRows((r) => {
+      const q = db.rpc("fn_notifications", { p_user: user.id, p_depot: scope.depotId });
+      return r ? q.range(r[0], r[1]) : q;
+    }).catch((e: unknown) => {
+      loadError = e instanceof Error ? e.message : "Notifications could not be loaded.";
+      return [];
+    }),
     db.rpc("fn_reminder_list", {
       p_user: user.id,
       p_depot: scope.depotId,
@@ -28,7 +38,7 @@ export default async function NotificationsPage() {
     db.rpc("fn_snoozed_list", { p_user: user.id, p_depot: scope.depotId }),
   ]);
 
-  const err = alerts.error ?? reminders.error ?? snoozed.error;
+  const err = loadError ? { message: loadError } : (reminders.error ?? snoozed.error);
   if (err) {
     return (
       <div className="rounded-lg border border-neg bg-neg-soft px-3 py-2 text-[13px] text-neg">
@@ -46,7 +56,7 @@ export default async function NotificationsPage() {
   return (
     <NotificationsClient
       depotName={scope.depotName}
-      alerts={r<Record<string, unknown>>(alerts).map((a) => ({
+      alerts={(alerts as Record<string, unknown>[]).map((a) => ({
         key: String(a.alert_key ?? ""),
         kind: String(a.kind ?? ""),
         severity: String(a.severity ?? "info"),

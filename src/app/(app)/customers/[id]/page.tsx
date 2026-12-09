@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getScope } from "@/lib/scope";
 import { printHeaderEnabled } from "@/lib/company";
 import { makeFY } from "@/lib/fy";
@@ -43,17 +44,25 @@ export default async function CustomerPage({
     .single();
   if (!customer || customer.depot_id !== scope.depotId) notFound();
 
-  const [{ data: bills }, { data: cartonRows }, { data: balance }] = await Promise.all([
-    db
-      .from("v_sales_bill_list")
-      .select("*")
-      .eq("customer_id", customerId)
-      .eq("depot_id", scope.depotId)
-      .gte("bill_date", from)
-      .lte("bill_date", to)
-      .order("bill_date", { ascending: true })
-      .order("id", { ascending: true }),
-    db.from("v_sales_bill_cartons").select("bill_id, cartons"),
+  // fetchAllRows — bills and the carton map grow; one request truncates
+  // silently at 1000 rows
+  const [bills, cartonRows, { data: balance }] = await Promise.all([
+    fetchAllRows((r) => {
+      const q = db
+        .from("v_sales_bill_list")
+        .select("*")
+        .eq("customer_id", customerId)
+        .eq("depot_id", scope.depotId)
+        .gte("bill_date", from)
+        .lte("bill_date", to)
+        .order("bill_date", { ascending: true })
+        .order("id", { ascending: true });
+      return r ? q.range(r[0], r[1]) : q;
+    }),
+    fetchAllRows((r) => {
+      const q = db.from("v_sales_bill_cartons").select("bill_id, cartons");
+      return r ? q.range(r[0], r[1]) : q;
+    }),
     db.from("customer_balances").select("*").eq("customer_id", customerId).maybeSingle(),
   ]);
 
@@ -68,11 +77,17 @@ export default async function CustomerPage({
       });
 
   // Bills and payments interleaved, for the payment-style statement.
-  const { data: ledger } = await db.rpc("fn_customer_ledger", {
-    p_customer: customerId,
-    p_depot: scope.depotId,
-    p_from: from,
-    p_to: to,
+  // fetchAllRows — a busy customer's ledger grows without bound; one request
+  // truncates silently at 1000 rows. PostgREST slices AFTER the function has
+  // computed every running balance, so paging cannot corrupt it.
+  const ledger = await fetchAllRows((r) => {
+    const q = db.rpc("fn_customer_ledger", {
+      p_customer: customerId,
+      p_depot: scope.depotId,
+      p_from: from,
+      p_to: to,
+    });
+    return r ? q.range(r[0], r[1]) : q;
   });
 
   const cartonsBy = Object.fromEntries(
@@ -80,13 +95,19 @@ export default async function CustomerPage({
   );
 
   // distinct products per bill, for the list column
-  const ids = (bills ?? []).map((b) => b.id);
-  const { data: lines } = await db
-    .from("sales_lines")
-    .select("bill_id, product_id")
-    .in("bill_id", ids.length ? ids : [-1]);
+  const ids = bills.map((b) => b.id);
+  // chunked: Supabase caps one query at 1000 rows (see outgoing page)
+  const lines: { bill_id: number; product_id: number }[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await db
+      .from("sales_lines")
+      .select("bill_id, product_id")
+      .in("bill_id", ids.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+    lines.push(...((data ?? []) as { bill_id: number; product_id: number }[]));
+  }
   const productsBy: Record<number, Set<number>> = {};
-  for (const l of lines ?? []) (productsBy[l.bill_id] ??= new Set()).add(l.product_id);
+  for (const l of lines) (productsBy[l.bill_id] ??= new Set()).add(l.product_id);
 
   // Received in this FY = money that ARRIVED in this FY, by payment date.
   // Reading it off the bills would park a payment made today under last
@@ -118,7 +139,9 @@ export default async function CustomerPage({
       allYears={allYears}
       openingBalance={Number(opening ?? 0)}
       receivedInFy={Number(receivedFy ?? 0)}
-      ledger={(ledger ?? []) as LedgerEntry[]}
+      ledger={ledger as LedgerEntry[]}
+      rangeMin={from}
+      rangeMax={to}
       outstanding={balance?.outstanding_paise ?? customer.opening_due ?? 0}
       advance={balance?.advance_paise ?? customer.opening_advance ?? 0}
       bills={(bills ?? []).map((b) => ({
