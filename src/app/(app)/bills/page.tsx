@@ -75,6 +75,8 @@ export default async function BillsPage({
     customerId: b.customer_id as number,
     customer: nameOf.get(b.customer_id as number) ?? "—",
     gross: Number(b.gross_paise ?? 0),
+    net: Number(b.net_paise ?? 0),
+    discountPct: Number(b.discount_pct ?? 0),
     returned: Number(b.return_paise ?? 0),
     adjusted: Number(b.adjust_paise ?? 0),
     paid: Number(b.paid_paise ?? 0),

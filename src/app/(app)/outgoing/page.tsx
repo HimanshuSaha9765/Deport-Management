@@ -92,6 +92,7 @@ export default async function OutgoingPage() {
         products: productsBy[b.id]?.size ?? 0,
         cartons: cartonsBy[b.id] ?? 0,
         gross: b.gross_paise,
+        net: b.net_paise,
         paid: b.paid_paise,
         due: b.due_paise,
         status: b.status as "cleared" | "pending" | "overdue",

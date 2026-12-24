@@ -17,6 +17,8 @@ type Row = {
   customerId: number;
   customer: string;
   gross: number;
+  net: number;
+  discountPct: number;
   returned: number;
   adjusted: number;
   paid: number;
@@ -95,7 +97,7 @@ export default function BillsClient({
     return out;
   }, [rows, q, party, status, from, to, sort]);
 
-  const totalGross = shown.reduce((s, r) => s + r.gross, 0);
+  const totalGross = shown.reduce((s, r) => s + r.net, 0);
   const totalDue = shown.reduce((s, r) => s + r.due, 0);
   const overdue = shown.filter((r) => r.status === "overdue");
   const cleared = shown.filter((r) => r.status === "cleared");
@@ -202,7 +204,8 @@ export default function BillsClient({
                   <th className="px-3 py-2 font-medium">Date</th>
                   <th className="px-3 py-2 font-medium">Bill no.</th>
                   <th className="px-3 py-2 font-medium">Customer</th>
-                  <th className="px-3 py-2 text-right font-medium">Gross</th>
+                  <th className="px-3 py-2 text-right font-medium">Amount</th>
+                  <th className="px-3 py-2 text-center font-medium">Disc</th>
                   <th className="px-3 py-2 text-right font-medium">Returned</th>
                   <th className="px-3 py-2 text-right font-medium">Adjusted</th>
                   <th className="px-3 py-2 text-right font-medium">Paid</th>
@@ -231,7 +234,16 @@ export default function BillsClient({
                       </Link>
                     </td>
                     <td className="px-3 py-2">{r.customer}</td>
-                    <td className="tabular px-3 py-2 text-right">{formatPaise(r.gross)}</td>
+                    <td className="tabular px-3 py-2 text-right">{formatPaise(r.net)}</td>
+                    <td className="px-3 py-2 text-center">
+                      {r.discountPct > 0 ? (
+                        <span className="rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-medium text-warn">
+                          {r.discountPct}%
+                        </span>
+                      ) : (
+                        <span className="text-ink-subtle">—</span>
+                      )}
+                    </td>
                     <td className="tabular px-3 py-2 text-right text-warn">
                       {r.returned ? formatPaise(r.returned) : "—"}
                     </td>
@@ -275,6 +287,7 @@ export default function BillsClient({
                     {shown.length} bill{shown.length === 1 ? "" : "s"}
                   </td>
                   <td className="tabular px-3 py-2 text-right">{formatPaise(totalGross)}</td>
+                  <td />
                   <td colSpan={3} />
                   <td className="tabular px-3 py-2 text-right text-neg">
                     {formatPaise(totalDue)}
@@ -312,7 +325,10 @@ export default function BillsClient({
                 }
                 lines={
                   <>
-                    <span>gross {formatPaise(r.gross)}</span>
+                    <span>amount {formatPaise(r.net)}</span>
+                    {r.discountPct > 0 ? (
+                      <span className="text-warn">discount {r.discountPct}%</span>
+                    ) : null}
                     <span className="text-pos">paid {r.paid ? formatPaise(r.paid) : "—"}</span>
                     {r.returned ? <span className="text-warn">returned {formatPaise(r.returned)}</span> : null}
                     {r.adjusted ? <span className="text-warn">adjusted {formatPaise(r.adjusted)}</span> : null}

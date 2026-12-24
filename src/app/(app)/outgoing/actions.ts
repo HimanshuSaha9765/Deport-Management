@@ -58,6 +58,9 @@ export async function saveSalesBillAction(payload: SaleBillPayload): Promise<Act
         bill_no: payload.bill_no.trim(),
         bill_date: payload.bill_date,
         note: payload.note,
+        // THE WHOLE-BILL CONCESSION — without this key the SQL function reads
+        // NULL and quietly stores a 0% bill (D153 root cause)
+        discount_pct: payload.discount_pct,
         created_by: user.id,
       },
       p_lines: lines,

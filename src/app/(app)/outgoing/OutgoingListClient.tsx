@@ -27,6 +27,8 @@ type Bill = {
   cartons: number;
   gross: number;
   discountPct: number;
+  /** what the bill is really worth: gross − discount − returns − adjustments */
+  net: number;
   paid: number;
   due: number;
   status: "cleared" | "pending" | "overdue";
@@ -297,7 +299,7 @@ export default function OutgoingListClient({
                   <td className="tabular px-3 py-2 text-right">{b.products}</td>
                   <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
-                    {formatPaise(b.gross)}
+                    {formatPaise(b.net)}
                   </td>
                   <td className="px-3 py-2 text-center">
                     {b.discountPct > 0 ? (
@@ -406,7 +408,7 @@ export default function OutgoingListClient({
                   </>
                 }
                 subtitle={`${b.billDate} · ${b.customer}`}
-                right={formatPaise(b.gross)}
+                right={formatPaise(b.net)}
                 rightSub={b.due > 0 ? `due ${formatPaise(b.due)}` : "settled"}
                 lines={
                   <>

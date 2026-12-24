@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Search, Trash2, Trophy } from "lucide-react";
 import { Empty, Field, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { CardList, Card } from "@/components/MobileCards";
-import { saveOfferAction, deleteOfferAction } from "./actions";
+import {
+  saveOfferAction,
+  deleteOfferAction,
+  saveOfferWindowAction,
+  clearOfferWindowAction,
+} from "./actions";
 import { formatPaise, toPaise } from "@/lib/money";
 import { KpiRow } from "@/components/DateRange";
 import PrintHeader from "@/components/PrintHeader";
@@ -48,11 +53,11 @@ const COLOURS: { id: string; label: string; swatch: string; row: string; text: s
   { id: "red", label: "Red", swatch: "#dc2626", row: "bg-neg-soft/50", text: "text-neg" },
 ];
 
-const RANGE_KEY = "offer-winner-range";
 
 export default function OfferWinnerClient({
   groups,
   tiers,
+  savedWindow,
   from,
   to,
   earliest,
@@ -60,6 +65,8 @@ export default function OfferWinnerClient({
 }: {
   groups: Group[];
   tiers: OfferTier[];
+  /** the period saved in the database, or null — shown next to Apply */
+  savedWindow: { from: string; to: string } | null;
   from: string;
   to: string;
   earliest: string;
@@ -69,7 +76,6 @@ export default function OfferWinnerClient({
 
   const [dFrom, setDFrom] = useState(from);
   const [dTo, setDTo] = useState(to);
-  const [restored, setRestored] = useState(false);
   const [q, setQ] = useState("");
   const [onlyWinners, setOnlyWinners] = useState(false);
 
@@ -131,41 +137,7 @@ export default function OfferWinnerClient({
     return out;
   }, [groups, skip]);
 
-  /**
-   * Tiers AND the date range survive a reload, a navigation away and a return.
-   * Re-entering the same offer period every time you glance at the page is
-   * busywork — the window only changes when the user changes it.
-   *
-   * The range is restored by pushing it back into the URL, because the figures
-   * are worked out on the server from the query string.
-   */
-  useEffect(() => {
-    try {
-      const rawRange = localStorage.getItem(RANGE_KEY);
-      if (rawRange) {
-        const saved = JSON.parse(rawRange) as { from?: string; to?: string };
-        if (saved.from && saved.to && (saved.from !== from || saved.to !== to)) {
-          setDFrom(saved.from);
-          setDTo(saved.to);
-          router.replace(`/offer-winner?from=${saved.from}&to=${saved.to}`);
-          return;
-        }
-      }
-    } catch {
-      /* a broken draft is not worth crashing over */
-    }
-    setRestored(true);
-    // run once on mount: this is a restore, not a sync
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // only remember a range the user actually applied
-  useEffect(() => {
-    if (!restored) return;
-    localStorage.setItem(RANGE_KEY, JSON.stringify({ from, to }));
-  }, [from, to, restored]);
-
-  /** Highest tier the customer clears, or null. Ranked by amount, biggest first. */
+    /** Highest tier the customer clears, or null. Ranked by amount, biggest first. */
   const ranked = useMemo<RankedTier[]>(
     () =>
       [...tiers]
@@ -196,10 +168,22 @@ export default function OfferWinnerClient({
   const windowTotal = shown.reduce((s, r) => s + r.windowBilled, 0);
   const stillOwed = shown.reduce((s, r) => s + r.windowPending + r.beforePending, 0);
 
+  // The offer period is saved FOR EVERYONE: the same database table that
+  // keeps the tiers keeps the dates, so it survives logout, login and any
+  // device — until it is changed or removed. An explicit URL still wins,
+  // so viewing another window never rewrites the saved one.
   function apply() {
-    localStorage.setItem(RANGE_KEY, JSON.stringify({ from: dFrom, to: dTo }));
-    setRestored(true);
-    router.push(`/offer-winner?from=${dFrom}&to=${dTo}`);
+    startTransition(async () => {
+      await saveOfferWindowAction({ from: dFrom, to: dTo });
+      router.push(`/offer-winner?from=${dFrom}&to=${dTo}`);
+    });
+  }
+
+  function clearWindow() {
+    startTransition(async () => {
+      await clearOfferWindowAction();
+      router.push("/offer-winner");
+    });
   }
 
   function addTier() {
@@ -253,9 +237,21 @@ export default function OfferWinnerClient({
               className={inputCls}
             />
           </Field>
-          <button onClick={apply} className={btnCls}>
-            Apply
+          <button onClick={apply} disabled={pending} className={btnCls}>
+            {pending ? "Saving…" : "Apply for everyone"}
           </button>
+          {savedWindow && (
+            <span className="inline-flex items-center gap-1.5 pb-2 text-[11px] text-ink-subtle">
+              saved period {savedWindow.from} → {savedWindow.to}
+              <button
+                onClick={clearWindow}
+                disabled={pending}
+                className="underline underline-offset-2 hover:text-neg"
+              >
+                remove
+              </button>
+            </span>
+          )}
           <p className="pb-2 text-[11px] text-ink-subtle">
             Earlier dues are counted from <strong>{earliest}</strong> — the start of the
             financial year this window begins in, so a window crossing 31 March still sees

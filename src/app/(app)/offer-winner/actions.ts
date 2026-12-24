@@ -56,6 +56,64 @@ export async function saveOfferAction(input: {
   }
 }
 
+/** The offer period is a RECORD: one row per depot, saved for everyone. */
+export async function saveOfferWindowAction(input: {
+  from: string;
+  to: string;
+}): Promise<ActionResult> {
+  try {
+    const user = await assertAdmin();
+    const scope = await getScope(user);
+    const from = String(input.from ?? "");
+    const to = String(input.to ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to))
+      return { ok: false, message: "Pick both dates for the offer period." };
+    if (from > to)
+      return { ok: false, message: "The offer period must end on or after it starts." };
+    await db.from("offer_windows").upsert(
+      {
+        depot_id: scope.depotId,
+        date_from: from,
+        date_to: to,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "depot_id" },
+    );
+    await writeAudit({
+      entity: "offer",
+      action: "update",
+      actor: user.username,
+      depotId: scope.depotId,
+      summary: `Offer period saved for everyone: ${from} to ${to}`,
+    });
+    revalidatePath("/offer-winner");
+    return { ok: true, message: "Offer period saved for everyone." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Removing the period sends the offer page back to the financial year. */
+export async function clearOfferWindowAction(): Promise<ActionResult> {
+  try {
+    const user = await assertAdmin();
+    const scope = await getScope(user);
+    await db.from("offer_windows").delete().eq("depot_id", scope.depotId);
+    await writeAudit({
+      entity: "offer",
+      action: "delete",
+      actor: user.username,
+      depotId: scope.depotId,
+      summary: "Offer period removed — the offer page falls back to the financial year",
+    });
+    revalidatePath("/offer-winner");
+    return { ok: true, message: "Offer period removed." };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function deleteOfferAction(id: number): Promise<ActionResult> {
   try {
     const user = await assertAdmin();

@@ -18,8 +18,22 @@ export default async function OfferWinnerPage({
   const fy = makeFY(scope.fy);
   const sp = await searchParams;
 
-  const from = sp.from || fy.start;
-  const to = sp.to || fy.end;
+  // The offer period is a RECORD now: the admin saves it once and every
+  // device opens the offer page on it, until it is changed or removed.
+  // An explicit ?from&to in the URL still wins, so anyone can glance at
+  // another window without touching the saved one.
+  const { data: savedWindowRow } = await db
+    .from("offer_windows")
+    .select("date_from, date_to")
+    .eq("depot_id", scope.depotId)
+    .maybeSingle();
+
+  const savedWindow = savedWindowRow
+    ? { from: String(savedWindowRow.date_from), to: String(savedWindowRow.date_to) }
+    : null;
+
+  const from = sp.from || savedWindow?.from || fy.start;
+  const to = sp.to || savedWindow?.to || fy.end;
 
   /**
    * "Before the window" must reach back to the start of the financial year
@@ -99,6 +113,7 @@ export default async function OfferWinnerPage({
     <OfferWinnerClient
       groups={groups}
       tiers={tiers}
+      savedWindow={savedWindow}
       from={from}
       to={to}
       earliest={earliest}
