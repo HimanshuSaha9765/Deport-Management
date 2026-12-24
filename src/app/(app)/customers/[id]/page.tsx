@@ -37,11 +37,12 @@ export default async function CustomerPage({
     .eq("id", scope.depotId)
     .single();
 
-  const { data: customer } = await db
+  const { data: customer, error: recErr } = await db
     .from("customers")
     .select("id, name, phone, depot_id, credit_days, opening_due, opening_advance")
     .eq("id", customerId)
     .single();
+  if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
   if (!customer || customer.depot_id !== scope.depotId) notFound();
 
   // fetchAllRows — bills and the carton map grow; one request truncates
@@ -151,6 +152,7 @@ export default async function CustomerPage({
         products: productsBy[b.id]?.size ?? 0,
         cartons: cartonsBy[b.id] ?? 0,
         gross: b.gross_paise,
+        discountPct: Number(b.discount_pct) || 0,
         returned: b.return_paise,
         paid: b.paid_paise,
         due: b.due_paise,

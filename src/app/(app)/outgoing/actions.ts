@@ -26,6 +26,8 @@ export type SaleBillPayload = {
   bill_no: string;
   bill_date: string;
   note: string;
+  /** whole-bill concession percent; fn_recompute_sales_bill turns it into paise */
+  discount_pct: number;
   lines: SaleLinePayload[];
 };
 

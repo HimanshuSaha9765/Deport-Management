@@ -158,7 +158,39 @@ export async function proxy(request: NextRequest) {
     return redirect;
   }
 
+  // Signed-in cookie ON the login page: getSession() never asked the auth
+  // server, so a cookie whose session died server-side in the last hour
+  // would bounce / → /login → / forever, and the only escape used to be
+  // clearing cookies by hand. Verify ONCE here; strip and stay on /login
+  // when the session is actually gone.
   if (user && isPublic) {
+    // Only an ANSWER of "no user" proves the session is gone. A thrown
+    // error is a network blip (Supabase hiccup / free-tier wobble) — the
+    // cookie may be perfectly good, so it must NOT be destroyed here.
+    let answered = false;
+    let alive = false;
+    try {
+      const checked = await supabase.auth.getUser();
+      answered = true;
+      alive = Boolean(checked.data.user);
+    } catch {
+      answered = false;
+    }
+    if (answered && !alive) {
+      let ref = "";
+      try {
+        ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+      } catch {
+        ref = "";
+      }
+      for (const c of request.cookies.getAll()) {
+        if (ref && c.name.startsWith(`sb-${ref}-auth-token`)) {
+          request.cookies.delete(c.name);
+          response.cookies.delete(c.name);
+        }
+      }
+      return response; // render the login page with a clean cookie jar
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

@@ -22,6 +22,7 @@ export default async function NewOutgoingPage({
     bill_no: string;
     bill_date: string;
     note: string | null;
+    discount_pct: number | null;
     depot_id: number;
     sales_lines: {
       product_id: number;
@@ -36,13 +37,14 @@ export default async function NewOutgoingPage({
   } | null = null;
 
   if (edit) {
-    const { data } = await db
+    const { data, error: recErr } = await db
       .from("sales_bills")
       .select(
-        "id, customer_id, bill_no, bill_date, note, depot_id, sales_lines(product_id, boxes, pieces_per_box, loose_pieces, cartons, carton_group, total_pieces, rate_paise)",
+        "id, customer_id, bill_no, bill_date, note, discount_pct, depot_id, sales_lines(product_id, boxes, pieces_per_box, loose_pieces, cartons, carton_group, total_pieces, rate_paise)",
       )
       .eq("id", Number(edit))
       .single();
+    if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
     if (!data || data.depot_id !== scope.depotId) notFound();
     existing = data;
   }
@@ -139,6 +141,7 @@ export default async function NewOutgoingPage({
           billNo: existing.bill_no,
           billDate: existing.bill_date,
           note: existing.note ?? "",
+          discountPct: existing.discount_pct ? String(existing.discount_pct) : "",
           lines: (existing.sales_lines ?? []).map((l) => ({
             productId: l.product_id,
             boxes: String(l.boxes),

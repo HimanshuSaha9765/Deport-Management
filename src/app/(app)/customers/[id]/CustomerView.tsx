@@ -16,6 +16,7 @@ type Bill = {
   products: number;
   cartons: number;
   gross: number;
+  discountPct: number;
   returned: number;
   paid: number;
   due: number;
@@ -443,6 +444,7 @@ export default function CustomerView({
                   <th className="px-3 py-2 text-right font-medium">Products</th>
                   <th className="px-3 py-2 text-right font-medium">Cartons</th>
                   <th className="px-3 py-2 text-right font-medium">Amount</th>
+                  <th className="px-3 py-2 text-center font-medium">Disc</th>
                   <th className="px-3 py-2 text-right font-medium">Received</th>
                   <th className="px-3 py-2 text-right font-medium">Outstanding</th>
                   <th className="px-3 py-2 font-medium">Status</th>
@@ -458,6 +460,15 @@ export default function CustomerView({
                     <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                     <td className="tabular px-3 py-2 text-right font-medium">
                       {formatPaise(b.gross)}
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      {b.discountPct > 0 ? (
+                        <span className="rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-medium text-warn">
+                          {b.discountPct}%
+                        </span>
+                      ) : (
+                        <span className="text-ink-subtle">—</span>
+                      )}
                     </td>
                     <td className="tabular px-3 py-2 text-right text-pos">
                       {b.paid ? formatPaise(b.paid) : "—"}
@@ -513,13 +524,14 @@ export default function CustomerView({
                     {shown.length} bill{shown.length === 1 ? "" : "s"}
                   </td>
                   <td className="tabular px-3 py-2 text-right">{formatPaise(totalGross)}</td>
+                  <td colSpan={2}></td>
                   <td className="tabular px-3 py-2 text-right text-pos">
                     {formatPaise(totalPaid)}
                   </td>
                   <td className="tabular px-3 py-2 text-right text-neg">
                     {formatPaise(totalDue)}
                   </td>
-                  <td colSpan={2}></td>
+                  <td></td>
                 </tr>
               </tfoot>
             </table>
@@ -592,7 +604,12 @@ export default function CustomerView({
               {dueBills.map((b) => (
                 <tr key={b.id}>
                   <td className="border border-black px-1.5 py-1">{b.billDate}</td>
-                  <td className="border border-black px-1.5 py-1">{b.billNo}</td>
+                  <td className="border border-black px-1.5 py-1">
+                    {b.billNo}
+                    {b.discountPct > 0 ? (
+                      <span className="text-[10px]"> ({b.discountPct}% disc.)</span>
+                    ) : null}
+                  </td>
                   <td className="border border-black px-1.5 py-1 text-right">
                     {formatPaise(b.gross)}
                   </td>

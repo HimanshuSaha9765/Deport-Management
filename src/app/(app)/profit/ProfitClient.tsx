@@ -21,6 +21,7 @@ export type MonthPoint = {
 type Summary = {
   gross: number;
   returns: number;
+  discounts: number;
   net: number;
   cogs: number;
   damage: number;
@@ -147,6 +148,9 @@ export default function ProfitClient({
         items={[
           { label: "Sales", value: formatPaise(summary.gross), tone: "" },
           { label: "Returns", value: "− " + formatPaise(summary.returns), tone: "text-neg" },
+          ...(summary.discounts > 0
+            ? [{ label: "Discounts", value: "− " + formatPaise(summary.discounts), tone: "text-neg" }]
+            : []),
           { label: "Cost of goods", value: "− " + formatPaise(summary.cogs), tone: "text-neg" },
           { label: "Damage", value: "− " + formatPaise(summary.damage), tone: "text-neg" },
           { label: "Expenses", value: "− " + formatPaise(summary.expenses), tone: "text-neg" },

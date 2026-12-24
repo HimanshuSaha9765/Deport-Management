@@ -21,7 +21,7 @@ export default async function IncomingBillPage({
   const billId = idFromSlug(id);
   if (!Number.isFinite(billId)) notFound();
 
-  const { data: bill } = await db
+  const { data: bill, error: recErr } = await db
     .from("purchase_bills")
     .select(
       `id, depot_id, supplier_bill_no, dispatch_date, arrival_date, total_paise, note,
@@ -37,6 +37,7 @@ export default async function IncomingBillPage({
     .eq("id", billId)
     .single();
 
+  if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
   if (!bill || bill.depot_id !== scope.depotId) notFound();
 
   // Stock AS IT STOOD on this bill's arrival date — not today's figure.

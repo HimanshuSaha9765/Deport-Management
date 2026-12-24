@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, Search, Trash2, Trophy } from "lucide-react";
 import { Empty, Field, PageHeader, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { CardList, Card } from "@/components/MobileCards";
+import { saveOfferAction, deleteOfferAction } from "./actions";
 import { formatPaise, toPaise } from "@/lib/money";
 import { KpiRow } from "@/components/DateRange";
 import PrintHeader from "@/components/PrintHeader";
@@ -22,7 +23,21 @@ type Row = {
   allClear: boolean;
 };
 
-type Tier = { id: string; label: string; amountPaise: number; colour: string };
+type OfferTier = { id: number; amountPaise: number; colour: string };
+type RankedTier = OfferTier & { label: string };
+
+/** One customer's figures for ONE discount percent (fn_offer_winners_split). */
+type Group = {
+  customerId: number;
+  name: string;
+  phone: string;
+  openingDue: number;
+  pct: number;
+  beforeBilled: number;
+  beforeDue: number;
+  winBilled: number;
+  winDue: number;
+};
 
 /** Named colours, so a tier reads the same on screen, in print and in talk. */
 const COLOURS: { id: string; label: string; swatch: string; row: string; text: string }[] = [
@@ -33,17 +48,18 @@ const COLOURS: { id: string; label: string; swatch: string; row: string; text: s
   { id: "red", label: "Red", swatch: "#dc2626", row: "bg-neg-soft/50", text: "text-neg" },
 ];
 
-const STORE_KEY = "offer-winner-tiers";
 const RANGE_KEY = "offer-winner-range";
 
 export default function OfferWinnerClient({
-  rows,
+  groups,
+  tiers,
   from,
   to,
   earliest,
   company,
 }: {
-  rows: Row[];
+  groups: Group[];
+  tiers: OfferTier[];
   from: string;
   to: string;
   earliest: string;
@@ -57,10 +73,63 @@ export default function OfferWinnerClient({
   const [q, setQ] = useState("");
   const [onlyWinners, setOnlyWinners] = useState(false);
 
-  // tiers live in the browser: they are a question you ask, not a record you keep
-  const [tiers, setTiers] = useState<Tier[]>([]);
+  // tiers are a RECORD in the database (Request 20) — created by the admin,
+  // shown on every device, kept until the admin removes it
   const [tAmount, setTAmount] = useState("");
   const [tColour, setTColour] = useState("green");
+  const [pending, startTransition] = useTransition();
+
+  // discount filter (Request 20): TICK a percent to EXCLUDE those discounted
+  // bills from every figure. Tick nothing → everything counts, exactly as
+  // before this filter existed.
+  const [skip, setSkip] = useState<Set<string>>(new Set());
+  const discountPcts = useMemo(
+    () =>
+      Array.from(new Set(groups.map((g) => g.pct).filter((p) => p > 0))).sort((a, b) => a - b),
+    [groups],
+  );
+
+  /**
+   * Aggregate the per-discount groups into the familiar customer rows,
+   * leaving out every ticked percent. billed − due = what actually landed on
+   * those bills, so "paid in window" follows the ticks the same way the
+   * bill amounts do — a payment counts only as far as it paid NON-excluded
+   * bills.
+   */
+  const rows = useMemo<Row[]>(() => {
+    const by = new Map<number, Row>();
+    for (const g of groups) {
+      if (skip.has(String(g.pct))) continue;
+      let r = by.get(g.customerId);
+      if (!r) {
+        r = {
+          id: g.customerId,
+          name: g.name,
+          phone: g.phone,
+          beforeBilled: 0,
+          beforePaid: 0,
+          beforePending: g.openingDue,
+          windowBilled: 0,
+          windowPaid: 0,
+          windowPending: 0,
+          allClear: false,
+        };
+        by.set(g.customerId, r);
+      }
+      r.beforeBilled += g.beforeBilled;
+      r.beforePending += g.beforeDue;
+      r.windowBilled += g.winBilled;
+      r.windowPending += g.winDue;
+    }
+    const out = [...by.values()];
+    for (const r of out) {
+      r.beforePaid = r.beforeBilled - r.beforePending;
+      r.windowPaid = r.windowBilled - r.windowPending;
+      r.allClear =
+        r.windowPending === 0 && r.beforePending === 0 && r.windowBilled > 0;
+    }
+    return out;
+  }, [groups, skip]);
 
   /**
    * Tiers AND the date range survive a reload, a navigation away and a return.
@@ -72,9 +141,6 @@ export default function OfferWinnerClient({
    */
   useEffect(() => {
     try {
-      const rawTiers = localStorage.getItem(STORE_KEY);
-      if (rawTiers) setTiers(JSON.parse(rawTiers));
-
       const rawRange = localStorage.getItem(RANGE_KEY);
       if (rawRange) {
         const saved = JSON.parse(rawRange) as { from?: string; to?: string };
@@ -93,10 +159,6 @@ export default function OfferWinnerClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem(STORE_KEY, JSON.stringify(tiers));
-  }, [tiers]);
-
   // only remember a range the user actually applied
   useEffect(() => {
     if (!restored) return;
@@ -104,9 +166,18 @@ export default function OfferWinnerClient({
   }, [from, to, restored]);
 
   /** Highest tier the customer clears, or null. Ranked by amount, biggest first. */
-  const ranked = useMemo(() => [...tiers].sort((a, b) => b.amountPaise - a.amountPaise), [tiers]);
+  const ranked = useMemo<RankedTier[]>(
+    () =>
+      [...tiers]
+        .sort((a, b) => b.amountPaise - a.amountPaise)
+        .map((t) => ({
+          ...t,
+          label: COLOURS.find((c) => c.id === t.colour)?.label ?? t.colour,
+        })),
+    [tiers],
+  );
 
-  function tierFor(r: Row): Tier | null {
+  function tierFor(r: Row): RankedTier | null {
     if (!r.allClear) return null;
     return ranked.find((t) => r.windowBilled >= t.amountPaise) ?? null;
   }
@@ -134,16 +205,18 @@ export default function OfferWinnerClient({
   function addTier() {
     const paise = toPaise(tAmount || "0");
     if (paise <= 0) return;
-    setTiers((t) => [
-      ...t.filter((x) => x.colour !== tColour),
-      {
-        id: `${tColour}-${paise}`,
-        label: COLOURS.find((c) => c.id === tColour)?.label ?? tColour,
-        amountPaise: paise,
-        colour: tColour,
-      },
-    ]);
+    startTransition(async () => {
+      await saveOfferAction({ amount_paise: paise, colour: tColour });
+      router.refresh();
+    });
     setTAmount("");
+  }
+
+  function removeTier(id: number) {
+    startTransition(async () => {
+      await deleteOfferAction(id);
+      router.refresh();
+    });
   }
 
   const colourOf = (id: string) => COLOURS.find((c) => c.id === id) ?? COLOURS[0];
@@ -193,7 +266,7 @@ export default function OfferWinnerClient({
         {/* ── tiers ──────────────────────────────────────────────────── */}
         <div className="rounded-lg border border-border bg-surface p-3">
           <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-            Offer tiers
+            Offer tiers — saved here for everyone, on every device
           </h2>
 
           <div className="flex flex-wrap items-end gap-2">
@@ -239,7 +312,8 @@ export default function OfferWinnerClient({
                   />
                   {t.label} from {formatPaise(t.amountPaise)}
                   <button
-                    onClick={() => setTiers((x) => x.filter((y) => y.id !== t.id))}
+                    onClick={() => removeTier(t.id)}
+                    disabled={pending}
                     className="text-ink-subtle hover:text-neg"
                   >
                     <Trash2 size={12} />
@@ -289,6 +363,48 @@ export default function OfferWinnerClient({
             winners only
           </label>
         </div>
+
+        {discountPcts.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface p-3">
+            <span className="text-[11px] uppercase tracking-wide text-ink-subtle">
+              Exclude discounted bills
+            </span>
+            {discountPcts.map((p) => {
+              const on = skip.has(String(p));
+              return (
+                <button
+                  key={p}
+                  onClick={() =>
+                    setSkip((s) => {
+                      const n = new Set(s);
+                      if (n.has(String(p))) n.delete(String(p));
+                      else n.add(String(p));
+                      return n;
+                    })
+                  }
+                  className={`rounded-md border px-2.5 py-1 text-[12px] ${
+                    on
+                      ? "border-brand bg-brand-soft text-brand"
+                      : "border-border text-ink-muted hover:bg-bg"
+                  }`}
+                >
+                  {on ? "✓ " : ""}{p}%
+                </button>
+              );
+            })}
+            {skip.size > 0 && (
+              <button
+                onClick={() => setSkip(new Set())}
+                className="text-[12px] text-ink-muted underline-offset-2 hover:underline"
+              >
+                clear
+              </button>
+            )}
+            <span className="text-[11px] text-ink-subtle">
+              a ticked % leaves those bills out of the amounts below
+            </span>
+          </div>
+        )}
 
         {shown.length === 0 ? (
           <Empty title="Nobody bought in this window" hint="Widen the dates above." />

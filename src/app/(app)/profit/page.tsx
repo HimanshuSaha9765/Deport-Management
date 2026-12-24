@@ -83,6 +83,7 @@ export default async function ProfitPage({
       summary={{
         gross: Number(s.gross_sales_paise ?? 0),
         returns: Number(s.returns_paise ?? 0),
+        discounts: Number(s.discounts_paise ?? 0),
         net: Number(s.net_sales_paise ?? 0),
         cogs: Number(s.cogs_paise ?? 0),
         damage: Number(s.damage_paise ?? 0),

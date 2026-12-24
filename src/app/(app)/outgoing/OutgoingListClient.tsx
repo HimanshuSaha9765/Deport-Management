@@ -26,6 +26,7 @@ type Bill = {
   products: number;
   cartons: number;
   gross: number;
+  discountPct: number;
   paid: number;
   due: number;
   status: "cleared" | "pending" | "overdue";
@@ -64,6 +65,12 @@ export default function OutgoingListClient({
   const isAdmin = role === "admin";
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  // discount filter (Request 20): tick a % to see only bills carrying it
+  const [disc, setDisc] = useState<number | null>(null);
+  const discountPcts = useMemo(
+    () => Array.from(new Set(bills.map((b) => b.discountPct).filter((p) => p > 0))).sort((a, b) => a - b),
+    [bills],
+  );
   const [sort, setSort] = useState<Sort>("latest");
   const [party, setParty] = useState("");
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -84,6 +91,7 @@ export default function OutgoingListClient({
       if (!inRange(b.billDate, from, to)) return false;
       if (filter !== "all" && b.status !== filter) return false;
       if (party && b.customer !== party) return false;
+      if (disc !== null && b.discountPct !== disc) return false;
       return q ? `${b.customer} ${b.billNo}`.toLowerCase().includes(q) : true;
     });
     const byDate = (a: Bill, b: Bill) =>
@@ -207,6 +215,24 @@ export default function OutgoingListClient({
           </button>
         ))}
         <DateRange from={from} to={to} onFrom={setFrom} onTo={setTo} inputCls={inputCls} />
+        {discountPcts.length > 0 && (
+          <>
+            <span className="text-[11px] uppercase tracking-wide text-ink-subtle">Discount</span>
+            {discountPcts.map((p) => (
+              <button
+                key={p}
+                onClick={() => setDisc(disc === p ? null : p)}
+                className={`rounded-md border px-2.5 py-1 text-[12px] ${
+                  disc === p
+                    ? "border-brand bg-brand-soft text-brand"
+                    : "border-border text-ink-muted hover:bg-bg"
+                }`}
+              >
+                {p}%
+              </button>
+            ))}
+          </>
+        )}
         {(["all", "pending", "overdue", "cleared"] as const).map((f) => (
           <button
             key={f}
@@ -247,6 +273,7 @@ export default function OutgoingListClient({
                 <th className="px-3 py-2 text-right font-medium">Products</th>
                 <th className="px-3 py-2 text-right font-medium">Cartons</th>
                 <th className="px-3 py-2 text-right font-medium">Amount</th>
+                <th className="px-3 py-2 text-center font-medium">Disc</th>
                 <th className="px-3 py-2 text-right font-medium">Returned</th>
                 <th className="px-3 py-2 text-right font-medium">Due</th>
                 <th className="px-3 py-2 font-medium">Status</th>
@@ -271,6 +298,15 @@ export default function OutgoingListClient({
                   <td className="tabular px-3 py-2 text-right">{b.cartons || "—"}</td>
                   <td className="tabular px-3 py-2 text-right font-medium">
                     {formatPaise(b.gross)}
+                  </td>
+                  <td className="px-3 py-2 text-center">
+                    {b.discountPct > 0 ? (
+                      <span className="rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-medium text-warn">
+                        {b.discountPct}%
+                      </span>
+                    ) : (
+                      <span className="text-ink-subtle">—</span>
+                    )}
                   </td>
                   <td className="tabular px-3 py-2 text-right text-ink-muted">
                     {b.returned ? formatPaise(b.returned) : "—"}
@@ -378,6 +414,9 @@ export default function OutgoingListClient({
                       {b.products} product{b.products === 1 ? "" : "s"}
                     </span>
                     <span>{b.cartons || "—"} cartons</span>
+                    {b.discountPct > 0 ? (
+                      <span className="text-warn">discount {b.discountPct}%</span>
+                    ) : null}
                     {b.returned ? <span>returned {formatPaise(b.returned)}</span> : null}
                   </>
                 }

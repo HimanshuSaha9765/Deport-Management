@@ -27,12 +27,13 @@ export default async function NewReturnPage({
   const editId = sp.edit ? Number(sp.edit) : 0;
 
   if (editId) {
-    const { data: head } = await db
+    const { data: head, error: recErr } = await db
       .from("sales_returns")
       .select("id, depot_id, customer_id, bill_id, return_date, refund_paise, note")
       .eq("id", editId)
       .single();
 
+    if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
     if (!head || head.depot_id !== scope.depotId) notFound();
 
     const { data: lines } = await db

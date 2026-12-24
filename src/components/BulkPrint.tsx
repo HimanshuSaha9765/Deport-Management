@@ -10,6 +10,9 @@ export type PrintBill = {
   billNo: string;
   billDate: string;
   total: number;
+  /** optional bill-level concession: printed as its own line, total goes net */
+  discountPct?: number;
+  discountPaise?: number;
   lines: { id: number; description: string; pieces: number; rate: number; amount: number }[];
 };
 
@@ -106,12 +109,22 @@ export default function BulkPrint({
                   </td>
                 </tr>
               ))}
+              {b.discountPaise ? (
+                <tr>
+                  <td colSpan={4} className="border border-black px-1.5 py-1 text-right">
+                    Discount ({b.discountPct}%)
+                  </td>
+                  <td className="border border-black px-1.5 py-1 text-right">
+                    − {formatPaise(b.discountPaise)}
+                  </td>
+                </tr>
+              ) : null}
               <tr>
                 <td colSpan={4} className="border border-black px-1.5 py-1 text-right font-bold">
                   Grand Total
                 </td>
                 <td className="border border-black px-1.5 py-1 text-right font-bold">
-                  {formatPaise(b.total)}
+                  {formatPaise(b.total - (b.discountPaise ?? 0))}
                 </td>
               </tr>
             </tbody>

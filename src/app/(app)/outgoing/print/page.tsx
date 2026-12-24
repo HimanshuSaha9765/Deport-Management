@@ -30,7 +30,7 @@ export default async function OutgoingPrintPage({
     db
       .from("sales_bills")
       .select(
-        `id, depot_id, bill_no, bill_date, gross_paise,
+        `id, depot_id, bill_no, bill_date, gross_paise, discount_pct, discount_paise,
          customers(name, phone),
          sales_lines(
            id, total_pieces, rate_paise, amount_paise,
@@ -56,6 +56,8 @@ export default async function OutgoingPrintPage({
       billNo: b.bill_no,
       billDate: b.bill_date,
       total: b.gross_paise,
+      discountPct: Number(b.discount_pct) || 0,
+      discountPaise: b.discount_paise ?? 0,
       lines: (b.sales_lines ?? []).map((l) => {
         const p = l.products as unknown as {
           code: string | null;

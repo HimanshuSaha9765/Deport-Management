@@ -22,11 +22,12 @@ export default async function SupplierPage({
 
   const fy = makeFY(scope.fy);
 
-  const { data: supplier } = await db
+  const { data: supplier, error: recErr } = await db
     .from("suppliers")
     .select("id, name, phone, kind, depot_id, opening_payable")
     .eq("id", supplierId)
     .single();
+  if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
   if (!supplier || supplier.depot_id !== scope.depotId) notFound();
 
   // fetchAllRows — a supplier's bills (this FY and all-time) grow without

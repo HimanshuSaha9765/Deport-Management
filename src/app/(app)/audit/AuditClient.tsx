@@ -45,6 +45,7 @@ const ENTITIES: { key: string; label: string }[] = [
   { key: "correction", label: "Stock corrections" },
   { key: "customer", label: "Customers" },
   { key: "supplier", label: "Suppliers" },
+  { key: "offer", label: "Offer tiers" },
   { key: "auth", label: "Logins" },
 ];
 

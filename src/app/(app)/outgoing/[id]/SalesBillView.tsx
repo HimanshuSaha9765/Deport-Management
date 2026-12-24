@@ -14,6 +14,8 @@ type Bill = {
   customerName: string;
   customerPhone: string | null;
   gross: number;
+  discountPct: number;
+  discountPaise: number;
   returned: number;
   adjusted: number;
   paid: number;
@@ -99,7 +101,9 @@ export default function SalesBillView({
 
         <div className="grid gap-3 sm:grid-cols-5">
           {[
-            { label: "Bill amount", value: formatPaise(bill.gross), tone: "" },
+            bill.discountPaise > 0
+              ? { label: "Bill amount", value: formatPaise(bill.gross - bill.discountPaise), tone: "" }
+              : { label: "Bill amount", value: formatPaise(bill.gross), tone: "" },
             { label: "Returned", value: formatPaise(bill.returned), tone: "text-ink-muted" },
             { label: "Received", value: formatPaise(bill.paid), tone: "text-pos" },
             {
@@ -182,7 +186,14 @@ export default function SalesBillView({
                 <td></td>
                 <td className="tabular px-3 py-2 text-right">{totalPieces}</td>
                 <td></td>
-                <td className="tabular px-3 py-2 text-right">{formatPaise(bill.gross)}</td>
+                <td className="tabular px-3 py-2 text-right">
+                  {formatPaise(bill.gross)}
+                  {bill.discountPaise > 0 && (
+                    <span className="block text-[11px] text-warn">
+                       {bill.discountPct}% discount − {formatPaise(bill.discountPaise)}
+                    </span>
+                  )}
+                </td>
                 <td></td>
               </tr>
             </tfoot>
@@ -242,12 +253,22 @@ export default function SalesBillView({
                 </td>
               </tr>
             ))}
+            {bill.discountPaise > 0 && (
+              <tr>
+                <td colSpan={4} className="border border-black px-1.5 py-1 text-right">
+                  Discount ({bill.discountPct}%)
+                </td>
+                <td className="border border-black px-1.5 py-1 text-right">
+                  − {formatPaise(bill.discountPaise)}
+                </td>
+              </tr>
+            )}
             <tr>
               <td colSpan={4} className="border border-black px-1.5 py-1 text-right font-bold">
                 Grand Total
               </td>
               <td className="border border-black px-1.5 py-1 text-right font-bold">
-                {formatPaise(bill.gross)}
+                {formatPaise(bill.gross - bill.discountPaise)}
               </td>
             </tr>
           </tbody>

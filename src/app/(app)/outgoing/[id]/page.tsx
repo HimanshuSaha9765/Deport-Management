@@ -20,10 +20,10 @@ export default async function OutgoingBillPage({
   const billId = idFromSlug(id);
   if (!Number.isFinite(billId)) notFound();
 
-  const { data: bill } = await db
+  const { data: bill, error: recErr } = await db
     .from("sales_bills")
     .select(
-      `id, depot_id, bill_no, bill_date, gross_paise, return_paise, adjust_paise,
+      `id, depot_id, bill_no, bill_date, gross_paise, discount_pct, discount_paise, return_paise, adjust_paise,
        paid_paise, roundoff_paise, credit_paise, due_paise, settled_on, note,
        customers(name, phone),
        depots(company_name, address, phone, name),
@@ -37,6 +37,7 @@ export default async function OutgoingBillPage({
     .eq("id", billId)
     .single();
 
+  if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
   if (!bill || bill.depot_id !== scope.depotId) notFound();
 
   const customer = bill.customers as unknown as { name: string; phone: string | null } | null;
@@ -88,6 +89,8 @@ export default async function OutgoingBillPage({
         customerName: customer?.name ?? "—",
         customerPhone: customer?.phone ?? null,
         gross: bill.gross_paise,
+        discountPct: Number(bill.discount_pct) || 0,
+        discountPaise: bill.discount_paise ?? 0,
         returned: bill.return_paise,
         adjusted: bill.adjust_paise,
         paid: bill.paid_paise,

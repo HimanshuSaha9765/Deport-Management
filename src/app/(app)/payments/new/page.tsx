@@ -29,13 +29,14 @@ export default async function NewPaymentPage({
   } | null = null;
 
   if (edit) {
-    const { data } = await db
+    const { data, error: recErr } = await db
       .from("payments")
       .select(
         "id, customer_id, pay_date, mode_id, amount_paise, roundoff_paise, strategy, note, depot_id, payment_allocations(bill_id)",
       )
       .eq("id", Number(edit))
       .single();
+    if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
     if (!data || data.depot_id !== scope.depotId) notFound();
     existing = data;
   }

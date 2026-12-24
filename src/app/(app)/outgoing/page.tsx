@@ -87,6 +87,7 @@ export default async function OutgoingPage() {
         id: b.id,
         billNo: b.bill_no,
         billDate: b.bill_date,
+        discountPct: Number(b.discount_pct) || 0,
         customer: nameBy[b.customer_id] ?? "—",
         products: productsBy[b.id]?.size ?? 0,
         cartons: cartonsBy[b.id] ?? 0,

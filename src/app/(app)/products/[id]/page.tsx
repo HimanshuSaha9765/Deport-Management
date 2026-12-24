@@ -22,13 +22,14 @@ export default async function ProductRecordPage({
 
   const fy = makeFY(scope.fy);
 
-  const { data: product } = await db
+  const { data: product, error: recErr } = await db
     .from("products")
     .select(
       "id, code, name, size, thickness, special_feature, finish, colour, material, categories(name)",
     )
     .eq("id", productId)
     .single();
+  if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
   if (!product) notFound();
 
   // every movement inside the selected year, with running stock computed BY DATE

@@ -49,6 +49,7 @@ type Existing = {
   billNo: string;
   billDate: string;
   note: string;
+  discountPct: string;
   lines: {
     productId: number;
     boxes: string;
@@ -106,6 +107,10 @@ export default function OutgoingForm({
   const [billNo, setBillNo] = useState(existing?.billNo ?? "");
   const [billDate, setBillDate] = useState(existing?.billDate ?? today);
   const [note, setNote] = useState(existing?.note ?? "");
+  // Discount % on the bill (Request 20). The paise figure is DERIVED by the
+  // bill recompute from the products' total, so the form only shows a live
+  // preview — the stored books stay the single source of truth.
+  const [discountPct, setDiscountPct] = useState(existing?.discountPct ?? "");
   const [rows, setRows] = useState<Row[]>(() => {
     if (existing) {
       return existing.lines.map((l) => {
@@ -215,16 +220,23 @@ export default function OutgoingForm({
     const t = setTimeout(() => {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ customerId, billNo, billDate, note, rows }),
+        JSON.stringify({ customerId, billNo, billDate, note, discountPct, rows }),
       );
     }, 500);
     return () => clearTimeout(t);
-  }, [customerId, billNo, billDate, note, rows, existing]);
+  }, [customerId, billNo, billDate, note, discountPct, rows, existing]);
 
   /* ── totals ── */
   const amountOf = (r: Row) => piecesOf(r) * toPaise(r.rate || "0");
   const totalPieces = rows.reduce((s, r) => s + piecesOf(r), 0);
   const totalAmount = rows.reduce((s, r) => s + amountOf(r), 0);
+  const discountPaise = Math.min(
+    Math.max(Number(discountPct) || 0, 0),
+    100,
+  )
+    ? Math.round((totalAmount * (Math.min(Math.max(Number(discountPct) || 0, 0), 100))) / 100)
+    : 0;
+  const netAmount = totalAmount - discountPaise;
   const filledRows = rows.filter((r) => r.productId && piecesOf(r) > 0).length;
 
   const totalCartons = useMemo(() => {
@@ -319,6 +331,7 @@ export default function OutgoingForm({
         bill_no: billNo,
         bill_date: billDate,
         note,
+        discount_pct: Number(discountPct) || 0,
         lines: rows
           .filter((x) => x.productId && piecesOf(x) > 0)
           .map((x) => ({
@@ -388,6 +401,15 @@ export default function OutgoingForm({
         </Field>
         <Field label="Note">
           <input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
+        </Field>
+        <Field label="Discount %" hint={`0–100 · right now ${formatPaise(discountPaise)} off`}>
+          <input
+            inputMode="decimal"
+            value={discountPct}
+            onChange={(e) => setDiscountPct(e.target.value)}
+            placeholder="0"
+            className={inputCls + " text-right"}
+          />
         </Field>
       </div>
 
@@ -583,7 +605,14 @@ export default function OutgoingForm({
               <td></td>
               <td className="tabular px-2 py-2 text-right">{totalPieces}</td>
               <td></td>
-              <td className="tabular px-2 py-2 text-right">{formatPaise(totalAmount)}</td>
+              <td className="tabular px-2 py-2 text-right">
+                {formatPaise(totalAmount)}
+                {discountPaise > 0 && (
+                  <span className="block text-[11px] text-warn">
+                    − {formatPaise(discountPaise)} discount · bill {formatPaise(netAmount)}
+                  </span>
+                )}
+              </td>
               <td></td>
             </tr>
           </tfoot>

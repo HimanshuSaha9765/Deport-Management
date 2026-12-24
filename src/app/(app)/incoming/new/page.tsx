@@ -38,13 +38,14 @@ export default async function NewIncomingPage({
   } | null = null;
 
   if (edit) {
-    const { data } = await db
+    const { data, error: recErr } = await db
       .from("purchase_bills")
       .select(
         "id, supplier_id, supplier_bill_no, dispatch_date, arrival_date, note, depot_id, purchase_lines(product_id, boxes, pieces_per_box, loose_pieces, cartons, carton_group, total_pieces, rate_paise)",
       )
       .eq("id", Number(edit))
       .single();
+    if (recErr && recErr.code !== "PGRST116") throw new Error(recErr.message);
     if (!data || data.depot_id !== scope.depotId) notFound();
     existing = data;
   }
