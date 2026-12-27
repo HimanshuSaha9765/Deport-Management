@@ -14,6 +14,9 @@ export type OpenBill = {
   bill_no: string;
   bill_date: string;
   gross: number;
+  /** gross − discount − returns − adjustments */
+  net: number;
+  discountPct: number;
   paid: number;
   due: number;
   due_on: string;
@@ -29,11 +32,27 @@ export async function openBillsAction(
   const scope = await getScope(user);
   if (!customerId) return [];
 
-  const { data } = await db.rpc("fn_customer_open_bills", {
+  const { data, error: openErr } = await db.rpc("fn_customer_open_bills", {
     p_customer: customerId,
     p_depot: scope.depotId,
   });
-  const open = (data ?? []) as OpenBill[];
+  if (openErr) throw new Error(openErr.message);
+  // EXPLICIT mapping — the RPC returns snake_case (discount_pct) while the
+  // form reads camelCase (discountPct). A blind cast leaves the % undefined
+  // and the chip would silently never render (the D153 lesson: read every
+  // wire, never trust a cast).
+  const open = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+    bill_id: Number(r.bill_id),
+    bill_no: String(r.bill_no ?? ""),
+    bill_date: String(r.bill_date ?? ""),
+    gross: Number(r.gross ?? 0),
+    net: Number(r.net ?? 0),
+    discountPct: Number(r.discount_pct ?? 0),
+    paid: Number(r.paid ?? 0),
+    due: Number(r.due ?? 0),
+    due_on: String(r.due_on ?? ""),
+    overdue: Boolean(r.overdue),
+  }));
 
   // When editing, the bills this payment already closed have due = 0 and so
   // never come back from the query. Wind this payment's own money back out of
@@ -43,7 +62,7 @@ export async function openBillsAction(
     const { data: allocs } = await db
       .from("payment_allocations")
       .select(
-        "bill_id, amount_paise, roundoff_paise, sales_bills!inner(id, bill_no, bill_date, gross_paise, paid_paise, due_paise)",
+        "bill_id, amount_paise, roundoff_paise, sales_bills!inner(id, bill_no, bill_date, gross_paise, discount_paise, paid_paise, due_paise)",
       )
       .eq("payment_id", editingPaymentId);
 
@@ -55,6 +74,7 @@ export async function openBillsAction(
         bill_no: string;
         bill_date: string;
         gross_paise: number;
+        discount_paise: number;
         paid_paise: number;
         due_paise: number;
       } | null;
@@ -71,6 +91,10 @@ export async function openBillsAction(
           bill_no: b.bill_no,
           bill_date: b.bill_date,
           gross: b.gross_paise,
+          net: b.gross_paise - b.discount_paise,
+          discountPct: b.gross_paise > 0
+            ? Math.round((b.discount_paise / b.gross_paise) * 100)
+            : 0,
           paid: b.paid_paise - a.amount_paise,
           due: restored,
           due_on: b.bill_date,

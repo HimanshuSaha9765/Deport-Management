@@ -402,7 +402,16 @@ export default function PaymentForm({
                       {bill.due_on}
                       {bill.overdue && " · overdue"}
                     </td>
-                    <td className="tabular px-3 py-2 text-right">{formatPaise(bill.gross)}</td>
+                    <td className="tabular px-3 py-2 text-right">
+                      <span className="inline-flex items-center gap-1.5">
+                        {formatPaise(bill.net)}
+                        {bill.discountPct > 0 ? (
+                          <span className="rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-medium text-warn">
+                            {bill.discountPct}%
+                          </span>
+                        ) : null}
+                      </span>
+                    </td>
                     <td className="tabular px-3 py-2 text-right text-neg">
                       {formatPaise(bill.due)}
                     </td>
